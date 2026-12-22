@@ -232,7 +232,7 @@ async function weekly(type, env, origin) {
   }));
 }
 
-// Genera el póster numerado y captura los errores de Cloudflare.
+// Genera el póster numerado en formato WebP.
 async function rankedPoster(source, rank) {
   const number = Math.max(1, Math.min(10, Number(rank) || 1));
 
@@ -240,7 +240,7 @@ async function rankedPoster(source, rank) {
     const response = await fetch(source, {
       cf: {
         image: {
-          format: "image/png",
+          format: "webp",
           draw: [
             {
               text: String(number),
@@ -276,7 +276,7 @@ async function rankedPoster(source, rank) {
     }
 
     const outputHeaders = new Headers(response.headers);
-    outputHeaders.set("Content-Type", "image/png");
+    outputHeaders.set("Content-Type", "image/webp");
     outputHeaders.set("Access-Control-Allow-Origin", "*");
     outputHeaders.set("Cache-Control", "public, max-age=300");
 
@@ -363,7 +363,7 @@ export default {
       });
     }
 
-    // Póster numerado en formato PNG.
+    // Póster numerado en formato WebP.
     if (path === "/ranked-poster") {
       const source = url.searchParams.get("src");
       const rank = url.searchParams.get("rank");
