@@ -232,27 +232,59 @@ async function weekly(type, env, origin) {
   }));
 }
 
-// Genera el póster numerado en formato WebP.
+// Genera pósteres WebP con números dorados o blancos
+// y contorno negro para mejorar la visibilidad.
 async function rankedPoster(source, rank) {
   const number = Math.max(1, Math.min(10, Number(rank) || 1));
+
+  const fontUrl =
+    "https://raw.githubusercontent.com/PolymerElements/font-roboto-local/master/fonts/roboto/Roboto-Bold.ttf";
+
+  const isTopThree = number <= 3;
+  const size = isTopThree ? 100 : 76;
+  const color = isTopThree ? "#FFD700" : "#FFFFFF";
+
+  const draw = [];
+
+  // Contorno negro alrededor del número.
+  const offsets = [
+    [-3, -3],
+    [0, -3],
+    [3, -3],
+    [-3, 0],
+    [3, 0],
+    [-3, 3],
+    [0, 3],
+    [3, 3]
+  ];
+
+  for (const [dx, dy] of offsets) {
+    draw.push({
+      text: String(number),
+      font: { url: fontUrl },
+      color: "#000000",
+      size,
+      top: 34 + dy,
+      left: 34 + dx
+    });
+  }
+
+  // Número principal en dorado o blanco.
+  draw.push({
+    text: String(number),
+    font: { url: fontUrl },
+    color,
+    size,
+    top: 34,
+    left: 34
+  });
 
   try {
     const response = await fetch(source, {
       cf: {
         image: {
           format: "webp",
-          draw: [
-            {
-              text: String(number),
-              font: {
-                url: "https://raw.githubusercontent.com/PolymerElements/font-roboto-local/master/fonts/roboto/Roboto-Bold.ttf"
-              },
-              color: "#ffffff",
-              size: 76,
-              top: 34,
-              left: 34
-            }
-          ]
+          draw
         }
       }
     });
