@@ -210,7 +210,7 @@ async function discover(type, id, env, page) {
   );
 }
 
-// Top 10 semanales utilizando exclusivamente TMDB.
+// Top 10 semanales con numeración integrada en la imagen.
 async function weekly(type, env, origin) {
   const media = type === "movie" ? "movie" : "tv";
 
@@ -223,13 +223,47 @@ async function weekly(type, env, origin) {
     .slice(0, 10)
     .map(item => formatMovie(item, type));
 
-  // Numeración exclusivamente para los dos rankings semanales.
   return results.map((item, index) => ({
     ...item,
     poster: item.poster
       ? `${origin}/ranked-poster?rank=${index + 1}&src=${encodeURIComponent(item.poster)}`
       : item.poster
   }));
+}
+
+// Genera una imagen rasterizada con el número integrado.
+async function rankedPoster(source, rank) {
+  const number = Math.max(1, Math.min(10, Number(rank) || 1));
+
+  const response = await fetch(source, {
+    cf: {
+      image: {
+        format: "image/png",
+        draw: [
+          {
+            text: String(number),
+            color: "#ffffff",
+            size: 76,
+            top: 34,
+            left: 34
+          }
+        ]
+      }
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error("Error generando póster: " + response.status);
+  }
+
+  const outputHeaders = new Headers(response.headers);
+  outputHeaders.set("Content-Type", "image/png");
+  outputHeaders.set("Access-Control-Allow-Origin", "*");
+  outputHeaders.set("Cache-Control", "public, max-age=300");
+
+  return new Response(response.body, {
+    headers: outputHeaders
+  });
 }
 
 async function getMeta(type, id, env) {
@@ -278,49 +312,6 @@ async function getMeta(type, id, env) {
   };
 }
 
-function escapeXml(value) {
-  return String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
-function rankedPoster(source, rank) {
-  const safeSource = escapeXml(source);
-  const number = Math.max(1, Math.min(10, Number(rank) || 1));
-
-  const svg = `
-  <svg xmlns="http://www.w3.org/2000/svg"
-       xmlns:xlink="http://www.w3.org/1999/xlink"
-       width="500" height="750"
-       viewBox="0 0 500 750">
-    <image href="${safeSource}"
-           xlink:href="${safeSource}"
-           x="0" y="0"
-           width="500" height="750"
-           preserveAspectRatio="xMidYMid slice"/>
-    <text x="34" y="92"
-          text-anchor="start"
-          font-family="Arial, Helvetica, sans-serif"
-          font-size="76"
-          font-weight="900"
-          fill="#ffffff"
-          stroke="#000000"
-          stroke-opacity=".55"
-          stroke-width="3"
-          paint-order="stroke fill">${number}</text>
-  </svg>`;
-
-  return new Response(svg, {
-    headers: {
-      "Content-Type": "image/svg+xml; charset=utf-8",
-      "Access-Control-Allow-Origin": "*",
-      "Cache-Control": "public, max-age=300"
-    }
-  });
-}
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -336,7 +327,7 @@ export default {
       });
     }
 
-    // Póster numerado con imagen original.
+    // Póster numerado en formato PNG.
     if (path === "/ranked-poster") {
       const source = url.searchParams.get("src");
       const rank = url.searchParams.get("rank");
@@ -369,40 +360,6 @@ export default {
       return rankedPoster(source, rank);
     }
 
-    // Prueba visual del número blanco en la esquina superior izquierda.
-    if (path === "/test-poster") {
-      const svg = `
-      <svg xmlns="http://www.w3.org/2000/svg"
-           width="500" height="750"
-           viewBox="0 0 500 750">
-        <defs>
-          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#172554"/>
-            <stop offset="100%" stop-color="#020617"/>
-          </linearGradient>
-        </defs>
-        <rect width="500" height="750" fill="url(#bg)"/>
-        <text x="34" y="92"
-              text-anchor="start"
-              font-family="Arial, Helvetica, sans-serif"
-              font-size="76"
-              font-weight="900"
-              fill="#ffffff"
-              stroke="#000000"
-              stroke-opacity=".55"
-              stroke-width="3"
-              paint-order="stroke fill">1</text>
-      </svg>`;
-
-      return new Response(svg, {
-        headers: {
-          "Content-Type": "image/svg+xml; charset=utf-8",
-          "Access-Control-Allow-Origin": "*",
-          "Cache-Control": "no-store"
-        }
-      });
-    }
-
     // Comprobación de variables.
     if (path === "/health") {
       return Response.json({
@@ -418,7 +375,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.0.2",
+        version: "2.0.3",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime y documentales",
         types: ["movie", "series"],
@@ -436,7 +393,6 @@ export default {
       }, { headers });
     }
 
-    // Las rutas necesitan únicamente la clave de TMDB.
     if (!env.TMDB_API_KEY) {
       return Response.json({
         error: "Falta la clave API de TMDB",
