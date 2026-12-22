@@ -1,3 +1,4 @@
+
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
@@ -253,7 +254,14 @@ async function rankedPoster(source, rank) {
   });
 
   if (!response.ok) {
-    throw new Error("Error generando póster: " + response.status);
+    const errorBody = await response.text();
+
+    throw new Error(
+      "Error generando póster: " +
+      response.status +
+      " - " +
+      errorBody.slice(0, 1000)
+    );
   }
 
   const outputHeaders = new Headers(response.headers);
