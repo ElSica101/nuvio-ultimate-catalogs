@@ -1,4 +1,3 @@
-
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 const TRAKT = "https://api.trakt.tv";
@@ -458,7 +457,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.0.0",
+        version: "2.0.1",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime y documentales",
         types: ["movie", "series"],
