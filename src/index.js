@@ -3,8 +3,8 @@ const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
 const catalogos = [
-  ["series","top-series","Top 10 Series"],
-  ["movie","top-peliculas","Top 10 Películas"],
+  ["series","top-series","Top 10 Series en España"],
+  ["movie","top-peliculas","Top 10 Películas en España"],
   ["movie","actores-populares","Actores populares"],
   ["series","directores-populares","Directores populares"],
   ["series","anime","Anime"],
@@ -103,8 +103,6 @@ const genreNames = {
   10767: "Talk show"
 };
 
-// Selección inicial de directores reconocidos.
-// TMDB proporciona sus fichas, popularidad y créditos.
 const DIRECTORES_DESTACADOS = [
   "Christopher Nolan",
   "Steven Spielberg",
@@ -180,7 +178,6 @@ function normalizeName(name) {
     .replace(/[^a-z0-9]/g, "");
 }
 
-// Busca cada director por su nombre exacto en TMDB.
 async function searchDirector(name, env) {
   const data = await tmdb(
     `/search/person?query=${encodeURIComponent(name)}&page=1`,
@@ -195,7 +192,6 @@ async function searchDirector(name, env) {
   ) || null;
 }
 
-// Verifica que tenga al menos dos créditos reales como director.
 async function checkDirector(person, env) {
   const data = await tmdb(
     `/person/${person.id}?append_to_response=movie_credits,tv_credits`,
@@ -231,7 +227,8 @@ async function popularPeople(department, type, env, page) {
   const people = [];
 
   if (department === "Acting") {
-    // Los actores mantienen el sistema anterior.
+    // Se consultan varias páginas, pero se descartan
+    // perfiles con popularidad demasiado baja.
     for (let tmdbPage = 1; tmdbPage <= 5; tmdbPage++) {
       const data = await tmdb(
         `/person/popular?page=${tmdbPage}`,
@@ -240,16 +237,19 @@ async function popularPeople(department, type, env, page) {
 
       const filtered = (data.results || []).filter(person =>
         person.known_for_department === "Acting" &&
-        person.profile_path
+        person.profile_path &&
+        (person.popularity || 0) >= 3.5
       );
 
       people.push(...filtered);
-
-      if (people.length >= end) break;
     }
 
+    // Ordenar siempre de mayor a menor popularidad.
+    people.sort(
+      (a, b) => (b.popularity || 0) - (a.popularity || 0)
+    );
+
   } else {
-    // Primero buscamos las fichas de los directores seleccionados.
     const candidates = [];
 
     for (
@@ -274,14 +274,12 @@ async function popularPeople(department, type, env, page) {
       candidates.push(...results.filter(Boolean));
     }
 
-    // Evitar posibles fichas duplicadas.
     const uniqueCandidates = [
       ...new Map(
         candidates.map(person => [person.id, person])
       ).values()
     ];
 
-    // Comprobar los créditos reales de cada candidato.
     for (let i = 0; i < uniqueCandidates.length; i += 8) {
       const batch = uniqueCandidates.slice(i, i + 8);
 
@@ -300,7 +298,6 @@ async function popularPeople(department, type, env, page) {
       people.push(...results.filter(Boolean));
     }
 
-    // Ordenar por popularidad de TMDB.
     people.sort(
       (a, b) => (b.popularity || 0) - (a.popularity || 0)
     );
@@ -397,16 +394,23 @@ async function discover(type, id, env, page) {
   );
 }
 
-// Top 10 semanales con numeración integrada en la imagen.
+// Top 10 de títulos disponibles en España según TMDB.
+// Ordenados por popularidad, no por audiencia real española.
 async function weekly(type, env, origin) {
   const media = type === "movie" ? "movie" : "tv";
 
-  const data = await tmdb(
-    `/trending/${media}/week?page=1`,
-    env
-  );
+  const path =
+    `/discover/${media}?page=1` +
+    `&sort_by=popularity.desc` +
+    `&include_adult=false` +
+    `&watch_region=ES` +
+    `&with_watch_monetization_types=flatrate|free|ads|rent|buy` +
+    `&vote_count.gte=50`;
+
+  const data = await tmdb(path, env);
 
   const results = (data.results || [])
+    .filter(item => item.poster_path)
     .slice(0, 10)
     .map(item => formatMovie(item, type));
 
@@ -418,7 +422,7 @@ async function weekly(type, env, origin) {
   }));
 }
 
-// Genera pósteres WebP con números dorados o blancos.
+// Genera pósteres WebP con numeración más grande.
 async function rankedPoster(source, rank) {
   const number = Math.max(1, Math.min(10, Number(rank) || 1));
 
@@ -426,20 +430,26 @@ async function rankedPoster(source, rank) {
     "https://raw.githubusercontent.com/PolymerElements/font-roboto-local/master/fonts/roboto/Roboto-Bold.ttf";
 
   const isTopThree = number <= 3;
-  const size = isTopThree ? 115 : 76;
+
+  // Los tres primeros puestos destacan mucho más.
+  const size = isTopThree ? 165 : 100;
   const color = isTopThree ? "#FFD700" : "#FFFFFF";
 
   const draw = [];
 
   const offsets = [
-    [-3, -3],
-    [0, -3],
-    [3, -3],
-    [-3, 0],
-    [3, 0],
-    [-3, 3],
-    [0, 3],
-    [3, 3]
+    [-4, -4],
+    [0, -4],
+    [4, -4],
+    [-4, 0],
+    [4, 0],
+    [-4, 4],
+    [0, 4],
+    [4, 4],
+    [-2, -2],
+    [2, -2],
+    [-2, 2],
+    [2, 2]
   ];
 
   for (const [dx, dy] of offsets) {
@@ -448,8 +458,8 @@ async function rankedPoster(source, rank) {
       font: { url: fontUrl },
       color: "#000000",
       size,
-      top: 34 + dy,
-      left: 34 + dx
+      top: 28 + dy,
+      left: 28 + dx
     });
   }
 
@@ -458,8 +468,8 @@ async function rankedPoster(source, rank) {
     font: { url: fontUrl },
     color,
     size,
-    top: 34,
-    left: 34
+    top: 28,
+    left: 28
   });
 
   try {
@@ -702,6 +712,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
+        version: "2.0.5",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -711,7 +722,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.0.4",
+        version: "2.0.5",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
