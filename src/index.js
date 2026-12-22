@@ -232,46 +232,74 @@ async function weekly(type, env, origin) {
   }));
 }
 
-// Genera una imagen rasterizada con el número integrado.
+// Genera el póster numerado y captura los errores de Cloudflare.
 async function rankedPoster(source, rank) {
   const number = Math.max(1, Math.min(10, Number(rank) || 1));
 
-  const response = await fetch(source, {
-    cf: {
-      image: {
-        format: "image/png",
-        draw: [
-          {
-            text: String(number),
-            color: "#ffffff",
-            size: 76,
-            top: 34,
-            left: 34
-          }
-        ]
+  try {
+    const response = await fetch(source, {
+      cf: {
+        image: {
+          format: "image/png",
+          draw: [
+            {
+              text: String(number),
+              color: "#ffffff",
+              size: 76,
+              top: 34,
+              left: 34
+            }
+          ]
+        }
       }
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.text();
+
+      const detail =
+        "Error generando póster: HTTP " +
+        response.status +
+        " - " +
+        errorBody.slice(0, 1000);
+
+      console.error(detail);
+
+      return new Response(detail, {
+        status: 502,
+        headers: {
+          "Content-Type": "text/plain; charset=utf-8",
+          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "no-store"
+        }
+      });
     }
-  });
 
-  if (!response.ok) {
-    const errorBody = await response.text();
+    const outputHeaders = new Headers(response.headers);
+    outputHeaders.set("Content-Type", "image/png");
+    outputHeaders.set("Access-Control-Allow-Origin", "*");
+    outputHeaders.set("Cache-Control", "public, max-age=300");
 
-    throw new Error(
-      "Error generando póster: " +
-      response.status +
-      " - " +
-      errorBody.slice(0, 1000)
-    );
+    return new Response(response.body, {
+      headers: outputHeaders
+    });
+
+  } catch (error) {
+    const detail =
+      "Excepción procesando el póster: " +
+      (error?.message || String(error));
+
+    console.error(detail);
+
+    return new Response(detail, {
+      status: 502,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "no-store"
+      }
+    });
   }
-
-  const outputHeaders = new Headers(response.headers);
-  outputHeaders.set("Content-Type", "image/png");
-  outputHeaders.set("Access-Control-Allow-Origin", "*");
-  outputHeaders.set("Cache-Control", "public, max-age=300");
-
-  return new Response(response.body, {
-    headers: outputHeaders
-  });
 }
 
 async function getMeta(type, id, env) {
