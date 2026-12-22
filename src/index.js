@@ -326,7 +326,40 @@ export default {
       });
     }
 
-    // Comprobación de variables: no muestra sus valores.
+    // PRUEBA: carátula SVG numerada.
+    if (path === "/test-poster") {
+      const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg"
+           width="500" height="750"
+           viewBox="0 0 500 750">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#172554"/>
+            <stop offset="100%" stop-color="#020617"/>
+          </linearGradient>
+        </defs>
+        <rect width="500" height="750" fill="url(#bg)"/>
+        <rect x="22" y="22" width="456" height="706"
+              rx="18" fill="none"
+              stroke="#ffffff" stroke-opacity=".25" stroke-width="3"/>
+        <text x="250" y="420" text-anchor="middle"
+              font-family="Arial" font-size="310"
+              font-weight="900" fill="#ffffff">1</text>
+        <text x="250" y="650" text-anchor="middle"
+              font-family="Arial" font-size="35"
+              font-weight="bold" fill="#ffffff">NUVIO TOP 10</text>
+      </svg>`;
+
+      return new Response(svg, {
+        headers: {
+          "Content-Type": "image/svg+xml; charset=utf-8",
+          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "no-store"
+        }
+      });
+    }
+
+    // Comprobación de variables.
     if (path === "/health") {
       return Response.json({
         estado: "correcto",
@@ -337,7 +370,7 @@ export default {
       }, { headers });
     }
 
-    // El manifiesto puede consultarse sin claves API.
+    // Manifiesto del addon.
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
@@ -356,7 +389,7 @@ export default {
       }, { headers });
     }
 
-    // Las rutas que consultan servicios externos sí necesitan las claves.
+    // Las rutas que consultan servicios externos necesitan las claves.
     if (!env.TMDB_API_KEY || !env.TRAKT_CLIENT_ID) {
       return Response.json({
         error: "Faltan las claves API",
