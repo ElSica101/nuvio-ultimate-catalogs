@@ -391,34 +391,176 @@ async function discover(type, id, env, page) {
   );
 }
 
-// Top 10 de títulos disponibles en España.
-// Ordenados por popularidad TMDB, no por audiencia real española.
-async function weekly(type, env, origin) {
+// Calcula una fecha anterior a hoy.
+function yearsAgo(years) {
+  const date = new Date();
+  date.setUTCFullYear(date.getUTCFullYear() - years);
+  return date.toISOString().slice(0, 10);
+}
+
+// Criterios progresivos para completar siempre el Top 10.
+function rankingLevels(type) {
+  if (type === "series") {
+    return [
+      { years: 5, votes: 300, rating: 6.5 },
+      { years: 7, votes: 150, rating: 6.2 },
+      { years: 10, votes: 50, rating: 6.0 },
+      { years: 15, votes: 20, rating: 5.5 },
+      { years: 25, votes: 5, rating: 5.0 }
+    ];
+  }
+
+  return [
+    { years: 3, votes: 500, rating: 6.5 },
+    { years: 5, votes: 250, rating: 6.2 },
+    { years: 8, votes: 100, rating: 6.0 },
+    { years: 12, votes: 30, rating: 5.5 },
+    { years: 20, votes: 5, rating: 5.0 }
+  ];
+}
+
+// Comprueba que el título ya se haya estrenado.
+function isReleased(item, type, today) {
+  const date = type === "movie"
+    ? item.release_date
+    : item.first_air_date;
+
+  return Boolean(date && date <= today);
+}
+
+// Obtiene títulos por popularidad y aplica los filtros.
+async function getRankingCandidates(
+  type,
+  env,
+  today,
+  level,
+  page
+) {
   const media = type === "movie" ? "movie" : "tv";
-  const today = new Date().toISOString().slice(0, 10);
 
-  const dateFilter = type === "movie"
-    ? `&release_date.lte=${today}`
-    : `&first_air_date.lte=${today}`;
+  const startDate = level.years
+    ? yearsAgo(level.years)
+    : "";
 
-  const path =
-    `/discover/${media}?page=1` +
+  const dateFilters = type === "movie"
+    ? `&primary_release_date.lte=${today}` +
+      (startDate ? `&primary_release_date.gte=${startDate}` : "")
+    : `&first_air_date.lte=${today}` +
+      (startDate ? `&first_air_date.gte=${startDate}` : "");
+
+  let path =
+    `/discover/${media}?page=${page}` +
     `&sort_by=popularity.desc` +
     `&include_adult=false` +
     `&watch_region=ES` +
     `&with_watch_monetization_types=flatrate|free|ads|rent|buy` +
-    `&vote_count.gte=50` +
-    `&vote_average.gte=6.0` +
-    dateFilter;
+    `&vote_count.gte=${level.votes}` +
+    `&vote_average.gte=${level.rating}` +
+    dateFilters;
 
   const data = await tmdb(path, env);
 
-  const results = (data.results || [])
-    .filter(item =>
-      item.poster_path &&
-      (item.vote_count || 0) >= 50 &&
-      (item.vote_average || 0) >= 6.0
-    )
+  return (data.results || []).filter(item =>
+    item.poster_path &&
+    isReleased(item, type, today) &&
+    (item.vote_count || 0) >= level.votes &&
+    (item.vote_average || 0) >= level.rating
+  );
+}
+
+// Top 10: primero títulos recientes y conocidos.
+// Si faltan resultados, amplía los criterios progresivamente.
+async function weekly(type, env, origin) {
+  const today = new Date().toISOString().slice(0, 10);
+  const levels = rankingLevels(type);
+
+  const selected = [];
+  const usedIds = new Set();
+
+  for (const level of levels) {
+    if (selected.length >= 10) break;
+
+    // Se consultan páginas adicionales si hacen falta títulos.
+    for (let page = 1; page <= 3; page++) {
+      if (selected.length >= 10) break;
+
+      let candidates;
+
+      try {
+        candidates = await getRankingCandidates(
+          type,
+          env,
+          today,
+          level,
+          page
+        );
+      } catch (error) {
+        console.error(
+          "Error consultando ranking " + type,
+          error
+        );
+        break;
+      }
+
+      for (const item of candidates) {
+        if (selected.length >= 10) break;
+
+        const id = String(item.id);
+
+        if (usedIds.has(id)) continue;
+
+        usedIds.add(id);
+        selected.push(item);
+      }
+    }
+  }
+
+  // Último recurso: completar con los títulos disponibles
+  // en España, ya estrenados y con póster, sin duplicados.
+  if (selected.length < 10) {
+    for (let page = 1; page <= 5; page++) {
+      if (selected.length >= 10) break;
+
+      try {
+        const media = type === "movie" ? "movie" : "tv";
+
+        const dateFilter = type === "movie"
+          ? `&primary_release_date.lte=${today}`
+          : `&first_air_date.lte=${today}`;
+
+        const path =
+          `/discover/${media}?page=${page}` +
+          `&sort_by=popularity.desc` +
+          `&include_adult=false` +
+          `&watch_region=ES` +
+          `&with_watch_monetization_types=flatrate|free|ads|rent|buy` +
+          dateFilter;
+
+        const data = await tmdb(path, env);
+
+        for (const item of data.results || []) {
+          if (selected.length >= 10) break;
+          if (!item.poster_path) continue;
+          if (!isReleased(item, type, today)) continue;
+
+          const id = String(item.id);
+
+          if (usedIds.has(id)) continue;
+
+          usedIds.add(id);
+          selected.push(item);
+        }
+      } catch (error) {
+        console.error(
+          "Error completando ranking " + type,
+          error
+        );
+        break;
+      }
+    }
+  }
+
+  const results = selected
     .slice(0, 10)
     .map(item => formatMovie(item, type));
 
@@ -719,7 +861,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.0.6",
+        version: "2.0.7",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -729,7 +871,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.0.6",
+        version: "2.0.7",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
