@@ -149,11 +149,11 @@ async function popularPeople(department, type, env, page) {
   const end = start + 20;
 
   const people = [];
-  let tmdbPage = 1;
 
-  // Recorre las páginas populares hasta reunir los resultados
-  // necesarios para la página solicitada.
-  while (people.length < end && tmdbPage <= 500) {
+  // Máximo 5 peticiones a TMDB por consulta.
+  const MAX_PAGES = 5;
+
+  for (let tmdbPage = 1; tmdbPage <= MAX_PAGES; tmdbPage++) {
     const data = await tmdb(
       `/person/popular?page=${tmdbPage}`,
       env
@@ -165,9 +165,12 @@ async function popularPeople(department, type, env, page) {
     );
 
     people.push(...filtered);
-    tmdbPage++;
 
     if (!data.results || data.results.length === 0) {
+      break;
+    }
+
+    if (people.length >= end) {
       break;
     }
   }
@@ -296,7 +299,6 @@ async function rankedPoster(source, rank) {
 
   const draw = [];
 
-  // Contorno negro alrededor del número.
   const offsets = [
     [-3, -3],
     [0, -3],
@@ -319,7 +321,6 @@ async function rankedPoster(source, rank) {
     });
   }
 
-  // Número principal en dorado o blanco.
   draw.push({
     text: String(number),
     font: { url: fontUrl },
@@ -409,7 +410,6 @@ async function getPersonMeta(type, personId, env) {
     credits = combined.cast || [];
   }
 
-  // Ordenar la filmografía por popularidad.
   credits = credits
     .filter(item => item.poster_path)
     .sort((a, b) =>
@@ -467,7 +467,6 @@ async function getPersonMeta(type, personId, env) {
 }
 
 async function getMeta(type, id, env) {
-  // Detectar fichas de personas.
   if (id.startsWith("person:")) {
     const personId = id.replace("person:", "");
 
@@ -536,7 +535,6 @@ export default {
       });
     }
 
-    // Póster numerado en formato WebP.
     if (path === "/ranked-poster") {
       const source = url.searchParams.get("src");
       const rank = url.searchParams.get("rank");
@@ -569,7 +567,6 @@ export default {
       return rankedPoster(source, rank);
     }
 
-    // Comprobación de variables.
     if (path === "/health") {
       return Response.json({
         estado: "correcto",
@@ -580,7 +577,6 @@ export default {
       }, { headers });
     }
 
-    // Manifiesto del addon.
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
