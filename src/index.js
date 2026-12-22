@@ -245,7 +245,7 @@ async function rankedPoster(source, rank) {
             {
               text: String(number),
               font: {
-                url: "https://raw.githubusercontent.com/google/fonts/main/apache/roboto/static/Roboto-Bold.ttf"
+                url: "https://raw.githubusercontent.com/PolymerElements/font-roboto-local/master/fonts/roboto/Roboto-Bold.ttf"
               },
               color: "#ffffff",
               size: 76,
