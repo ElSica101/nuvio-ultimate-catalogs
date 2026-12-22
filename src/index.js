@@ -1,6 +1,5 @@
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
-const TRAKT = "https://api.trakt.tv";
 
 const catalogos = [
   ["series","top-series","Top 10 Series"],
@@ -117,22 +116,6 @@ async function tmdb(path, env) {
   return response.json();
 }
 
-async function trakt(path, env) {
-  const response = await fetch(TRAKT + path, {
-    headers: {
-      "trakt-api-version": "2",
-      "trakt-api-key": env.TRAKT_CLIENT_ID,
-      "Content-Type": "application/json"
-    }
-  });
-
-  if (!response.ok) {
-    throw new Error("Trakt error: " + response.status);
-  }
-
-  return response.json();
-}
-
 function image(path, size = "w500") {
   return path ? IMG + size + path : null;
 }
@@ -227,40 +210,18 @@ async function discover(type, id, env, page) {
   );
 }
 
+// Top 10 semanales utilizando exclusivamente TMDB.
 async function weekly(type, env, origin) {
-  const kind = type === "movie" ? "movies" : "shows";
+  const media = type === "movie" ? "movie" : "tv";
 
-  const data = await trakt(
-    `/${kind}/watched/weekly?limit=10`,
+  const data = await tmdb(
+    `/trending/${media}/week?page=1`,
     env
   );
 
-  const results = [];
-
-  for (const entry of data.slice(0, 10)) {
-    const item = entry[type] || entry.movie || entry.show;
-
-    if (!item) continue;
-
-    const found = await tmdb(
-      `/find/${item.ids?.imdb || "invalid"}?external_source=imdb_id`,
-      env
-    ).catch(() => null);
-
-    let tmdbItem =
-      found?.[type === "movie" ? "movie_results" : "tv_results"]?.[0];
-
-    if (!tmdbItem && item.ids?.tmdb) {
-      tmdbItem = await tmdb(
-        `/${type === "movie" ? "movie" : "tv"}/${item.ids.tmdb}`,
-        env
-      ).catch(() => null);
-    }
-
-    if (tmdbItem) {
-      results.push(formatMovie(tmdbItem, type));
-    }
-  }
+  const results = (data.results || [])
+    .slice(0, 10)
+    .map(item => formatMovie(item, type));
 
   // Numeración exclusivamente para los dos rankings semanales.
   return results.map((item, index) => ({
@@ -449,7 +410,7 @@ export default {
         addon: "Nuvio Catálogos Definitivos",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
-        trakt: Boolean(env.TRAKT_CLIENT_ID)
+        fuente: "TMDB"
       }, { headers });
     }
 
@@ -457,7 +418,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.0.1",
+        version: "2.0.2",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime y documentales",
         types: ["movie", "series"],
@@ -475,12 +436,11 @@ export default {
       }, { headers });
     }
 
-    // Las rutas que consultan servicios externos necesitan las claves.
-    if (!env.TMDB_API_KEY || !env.TRAKT_CLIENT_ID) {
+    // Las rutas necesitan únicamente la clave de TMDB.
+    if (!env.TMDB_API_KEY) {
       return Response.json({
-        error: "Faltan las claves API",
-        tmdb: Boolean(env.TMDB_API_KEY),
-        trakt: Boolean(env.TRAKT_CLIENT_ID)
+        error: "Falta la clave API de TMDB",
+        tmdb: false
       }, {
         status: 500,
         headers
