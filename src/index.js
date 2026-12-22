@@ -5,8 +5,8 @@ const IMG = "https://image.tmdb.org/t/p/";
 const catalogos = [
   ["series","top-series","Top 10 Series"],
   ["movie","top-peliculas","Top 10 Películas"],
-  ["series","series-populares","Series populares"],
-  ["movie","peliculas-populares","Películas populares"],
+  ["movie","actores-populares","Actores populares"],
+  ["series","directores-populares","Directores populares"],
   ["series","anime","Anime"],
   ["movie","anime-peliculas","Películas de anime"],
   ["series","documentales-series","Documentales"],
@@ -143,6 +143,56 @@ function formatMovie(item, type) {
   };
 }
 
+// Catálogos de actores y directores populares.
+async function popularPeople(department, type, env, page) {
+  const start = (page - 1) * 20;
+  const end = start + 20;
+
+  const people = [];
+  let tmdbPage = 1;
+
+  // Recorre las páginas populares hasta reunir los resultados
+  // necesarios para la página solicitada.
+  while (people.length < end && tmdbPage <= 500) {
+    const data = await tmdb(
+      `/person/popular?page=${tmdbPage}`,
+      env
+    );
+
+    const filtered = (data.results || []).filter(person =>
+      person.known_for_department === department &&
+      person.profile_path
+    );
+
+    people.push(...filtered);
+    tmdbPage++;
+
+    if (!data.results || data.results.length === 0) {
+      break;
+    }
+  }
+
+  return people.slice(start, end).map(person => {
+    const knownFor = (person.known_for || [])
+      .slice(0, 3)
+      .map(item => item.title || item.name)
+      .filter(Boolean);
+
+    return {
+      id: `person:${person.id}`,
+      type,
+      name: person.name,
+      poster: image(person.profile_path),
+      background: null,
+      posterShape: "poster",
+      description: knownFor.length
+        ? `Popularidad: ${Math.round(person.popularity || 0)}. Conocido por: ${knownFor.join(", ")}`
+        : `Popularidad: ${Math.round(person.popularity || 0)}.`,
+      genres: [department]
+    };
+  });
+}
+
 async function discover(type, id, env, page) {
   const media = type === "movie" ? "movie" : "tv";
   const p = Math.min(page, 500);
@@ -241,7 +291,7 @@ async function rankedPoster(source, rank) {
     "https://raw.githubusercontent.com/PolymerElements/font-roboto-local/master/fonts/roboto/Roboto-Bold.ttf";
 
   const isTopThree = number <= 3;
-  const size = isTopThree ? 100 : 76;
+  const size = isTopThree ? 115 : 76;
   const color = isTopThree ? "#FFD700" : "#FFFFFF";
 
   const draw = [];
@@ -337,7 +387,95 @@ async function rankedPoster(source, rank) {
   }
 }
 
+// Ficha de actor o director con biografía y filmografía.
+async function getPersonMeta(type, personId, env) {
+  const data = await tmdb(
+    `/person/${personId}?append_to_response=combined_credits`,
+    env
+  );
+
+  const department = data.known_for_department || "";
+
+  const combined = data.combined_credits || {};
+
+  let credits;
+
+  if (department === "Directing") {
+    credits = (combined.crew || []).filter(person =>
+      person.department === "Directing" &&
+      person.job === "Director"
+    );
+  } else {
+    credits = combined.cast || [];
+  }
+
+  // Ordenar la filmografía por popularidad.
+  credits = credits
+    .filter(item => item.poster_path)
+    .sort((a, b) =>
+      (b.popularity || 0) - (a.popularity || 0)
+    );
+
+  const filmography = credits
+    .slice(0, 20)
+    .map(item => {
+      const title = item.title || item.name || "Sin título";
+      const date = item.release_date || item.first_air_date || "";
+      const year = date.slice(0, 4);
+
+      const role = department === "Directing"
+        ? "Director"
+        : item.character || "Actor";
+
+      return `${title}${year ? ` (${year})` : ""} — ${role}`;
+    });
+
+  const biography = data.biography ||
+    "No hay una biografía disponible en español.";
+
+  const extraInfo = [
+    data.birthday ? `Nacimiento: ${data.birthday}` : "",
+    data.place_of_birth ? `Lugar de nacimiento: ${data.place_of_birth}` : "",
+    data.deathday ? `Fallecimiento: ${data.deathday}` : ""
+  ].filter(Boolean);
+
+  const description = [
+    biography,
+    extraInfo.join("\n"),
+    filmography.length
+      ? `Filmografía destacada:\n${filmography.join("\n")}`
+      : "No hay filmografía disponible."
+  ].filter(Boolean).join("\n\n");
+
+  const backdrop = credits.find(item => item.backdrop_path);
+
+  return {
+    id: `person:${data.id}`,
+    type,
+    name: data.name,
+    poster: image(data.profile_path),
+    background: backdrop
+      ? image(backdrop.backdrop_path, "w1280")
+      : null,
+    posterShape: "poster",
+    description,
+    releaseInfo: data.birthday
+      ? data.birthday.slice(0, 4)
+      : "",
+    genres: [department].filter(Boolean)
+  };
+}
+
 async function getMeta(type, id, env) {
+  // Detectar fichas de personas.
+  if (id.startsWith("person:")) {
+    const personId = id.replace("person:", "");
+
+    if (!/^\d+$/.test(personId)) return null;
+
+    return getPersonMeta(type, personId, env);
+  }
+
   const tmdbId = id.replace("tmdb:", "");
 
   if (!/^\d+$/.test(tmdbId)) return null;
@@ -446,9 +584,9 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.0.3",
+        version: "2.0.4",
         name: "Nuvio Catálogos Definitivos",
-        description: "Películas, series, anime y documentales",
+        description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
         resources: ["catalog", "meta"],
         catalogs: catalogos.map(([type, id, name]) => ({
@@ -457,9 +595,12 @@ export default {
           name,
           pageSize: id.startsWith("top-") ? 10 : 20,
           extra: [{ name: "skip", isRequired: false }],
-          ...(id === "peliculas-populares"
-            ? { showInHome: true }
-            : {})
+          ...(
+            id === "actores-populares" ||
+            id === "directores-populares"
+              ? { showInHome: true }
+              : {}
+          )
         }))
       }, { headers });
     }
@@ -500,6 +641,13 @@ export default {
 
       if (id === "top-series" || id === "top-peliculas") {
         metas = await weekly(type, env, url.origin);
+
+      } else if (id === "actores-populares") {
+        metas = await popularPeople("Acting", type, env, page);
+
+      } else if (id === "directores-populares") {
+        metas = await popularPeople("Directing", type, env, page);
+
       } else {
         metas = await discover(type, id, env, page);
       }
