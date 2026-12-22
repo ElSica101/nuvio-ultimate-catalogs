@@ -228,7 +228,7 @@ async function discover(type, id, env, page) {
   );
 }
 
-async function weekly(type, env) {
+async function weekly(type, env, origin) {
   const kind = type === "movie" ? "movies" : "shows";
   const data = await trakt(
     `/${kind}/watched/weekly?limit=10`,
@@ -262,7 +262,13 @@ async function weekly(type, env) {
     }
   }
 
-  return results;
+  // Numeración exclusivamente para los dos rankings semanales.
+  return results.map((item, index) => ({
+    ...item,
+    poster: item.poster
+      ? `${origin}/ranked-poster?rank=${index + 1}&src=${encodeURIComponent(item.poster)}`
+      : item.poster
+  }));
 }
 
 async function getMeta(type, id, env) {
@@ -311,6 +317,49 @@ async function getMeta(type, id, env) {
   };
 }
 
+function escapeXml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function rankedPoster(source, rank) {
+  const safeSource = escapeXml(source);
+  const number = Math.max(1, Math.min(10, Number(rank) || 1));
+
+  const svg = `
+  <svg xmlns="http://www.w3.org/2000/svg"
+       xmlns:xlink="http://www.w3.org/1999/xlink"
+       width="500" height="750"
+       viewBox="0 0 500 750">
+    <image href="${safeSource}"
+           xlink:href="${safeSource}"
+           x="0" y="0"
+           width="500" height="750"
+           preserveAspectRatio="xMidYMid slice"/>
+    <text x="34" y="92"
+          text-anchor="start"
+          font-family="Arial, Helvetica, sans-serif"
+          font-size="76"
+          font-weight="900"
+          fill="#ffffff"
+          stroke="#000000"
+          stroke-opacity=".55"
+          stroke-width="3"
+          paint-order="stroke fill">${number}</text>
+  </svg>`;
+
+  return new Response(svg, {
+    headers: {
+      "Content-Type": "image/svg+xml; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+      "Cache-Control": "public, max-age=300"
+    }
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -326,7 +375,40 @@ export default {
       });
     }
 
-    // PRUEBA: carátula SVG numerada.
+    // Póster numerado con imagen original.
+    if (path === "/ranked-poster") {
+      const source = url.searchParams.get("src");
+      const rank = url.searchParams.get("rank");
+
+      if (!source || !/^([1-9]|10)$/.test(rank || "")) {
+        return new Response("Parámetros incorrectos", {
+          status: 400
+        });
+      }
+
+      let parsedSource;
+
+      try {
+        parsedSource = new URL(source);
+      } catch {
+        return new Response("Imagen incorrecta", {
+          status: 400
+        });
+      }
+
+      if (
+        parsedSource.protocol !== "https:" ||
+        parsedSource.hostname !== "image.tmdb.org"
+      ) {
+        return new Response("Origen de imagen no permitido", {
+          status: 400
+        });
+      }
+
+      return rankedPoster(source, rank);
+    }
+
+    // Prueba visual del número blanco en la esquina superior izquierda.
     if (path === "/test-poster") {
       const svg = `
       <svg xmlns="http://www.w3.org/2000/svg"
@@ -339,15 +421,16 @@ export default {
           </linearGradient>
         </defs>
         <rect width="500" height="750" fill="url(#bg)"/>
-        <rect x="22" y="22" width="456" height="706"
-              rx="18" fill="none"
-              stroke="#ffffff" stroke-opacity=".25" stroke-width="3"/>
-        <text x="250" y="420" text-anchor="middle"
-              font-family="Arial" font-size="310"
-              font-weight="900" fill="#ffffff">1</text>
-        <text x="250" y="650" text-anchor="middle"
-              font-family="Arial" font-size="35"
-              font-weight="bold" fill="#ffffff">NUVIO TOP 10</text>
+        <text x="34" y="92"
+              text-anchor="start"
+              font-family="Arial, Helvetica, sans-serif"
+              font-size="76"
+              font-weight="900"
+              fill="#ffffff"
+              stroke="#000000"
+              stroke-opacity=".55"
+              stroke-width="3"
+              paint-order="stroke fill">1</text>
       </svg>`;
 
       return new Response(svg, {
@@ -426,7 +509,7 @@ export default {
       let metas;
 
       if (id === "top-series" || id === "top-peliculas") {
-        metas = await weekly(type, env);
+        metas = await weekly(type, env, url.origin);
       } else {
         metas = await discover(type, id, env, page);
       }
