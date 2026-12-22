@@ -230,6 +230,7 @@ async function discover(type, id, env, page) {
 
 async function weekly(type, env, origin) {
   const kind = type === "movie" ? "movies" : "shows";
+
   const data = await trakt(
     `/${kind}/watched/weekly?limit=10`,
     env
@@ -467,7 +468,10 @@ export default {
           id,
           name,
           pageSize: id.startsWith("top-") ? 10 : 20,
-          extra: [{ name: "skip", isRequired: false }]
+          extra: [{ name: "skip", isRequired: false }],
+          ...(id === "peliculas-populares"
+            ? { showInHome: true }
+            : {})
         }))
       }, { headers });
     }
