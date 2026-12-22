@@ -103,6 +103,35 @@ const genreNames = {
   10767: "Talk show"
 };
 
+// Selección inicial de directores reconocidos.
+// TMDB proporciona sus fichas, popularidad y créditos.
+const DIRECTORES_DESTACADOS = [
+  "Christopher Nolan",
+  "Steven Spielberg",
+  "Quentin Tarantino",
+  "Martin Scorsese",
+  "Denis Villeneuve",
+  "James Cameron",
+  "David Fincher",
+  "Ridley Scott",
+  "Peter Jackson",
+  "Guillermo del Toro",
+  "Wes Anderson",
+  "Bong Joon-ho",
+  "Hayao Miyazaki",
+  "Alfonso Cuarón",
+  "Alejandro González Iñárritu",
+  "Francis Ford Coppola",
+  "George Lucas",
+  "Tim Burton",
+  "Robert Zemeckis",
+  "Greta Gerwig",
+  "Jordan Peele",
+  "Sofia Coppola",
+  "David Lynch",
+  "Michael Mann"
+];
+
 async function tmdb(path, env) {
   const url = new URL(BASE + path);
   url.searchParams.set("api_key", env.TMDB_API_KEY);
@@ -143,7 +172,30 @@ function formatMovie(item, type) {
   };
 }
 
-// Comprueba que una persona tenga trayectoria real como director.
+function normalizeName(name) {
+  return String(name || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+// Busca cada director por su nombre exacto en TMDB.
+async function searchDirector(name, env) {
+  const data = await tmdb(
+    `/search/person?query=${encodeURIComponent(name)}&page=1`,
+    env
+  );
+
+  const normalized = normalizeName(name);
+
+  return (data.results || []).find(person =>
+    normalizeName(person.name) === normalized &&
+    person.profile_path
+  ) || null;
+}
+
+// Verifica que tenga al menos dos créditos reales como director.
 async function checkDirector(person, env) {
   const data = await tmdb(
     `/person/${person.id}?append_to_response=movie_credits,tv_credits`,
@@ -161,7 +213,6 @@ async function checkDirector(person, env) {
     item.job === "Director"
   );
 
-  // Evita perfiles con una trayectoria demasiado pequeña.
   if (directingCredits.length < 2) {
     return null;
   }
@@ -172,7 +223,7 @@ async function checkDirector(person, env) {
   };
 }
 
-// Catálogos de actores y directores populares.
+// Catálogo de actores y directores.
 async function popularPeople(department, type, env, page) {
   const start = (page - 1) * 20;
   const end = start + 20;
@@ -180,7 +231,7 @@ async function popularPeople(department, type, env, page) {
   const people = [];
 
   if (department === "Acting") {
-    // Los actores mantienen la búsqueda anterior.
+    // Los actores mantienen el sistema anterior.
     for (let tmdbPage = 1; tmdbPage <= 5; tmdbPage++) {
       const data = await tmdb(
         `/person/popular?page=${tmdbPage}`,
@@ -198,70 +249,58 @@ async function popularPeople(department, type, env, page) {
     }
 
   } else {
-    // Directores: búsqueda limitada a 30 páginas.
-    const MAX_PAGES = 30;
-    const BATCH_SIZE = 8;
+    // Primero buscamos las fichas de los directores seleccionados.
     const candidates = [];
 
     for (
-      let firstPage = 1;
-      firstPage <= MAX_PAGES;
-      firstPage += BATCH_SIZE
+      let i = 0;
+      i < DIRECTORES_DESTACADOS.length;
+      i += 8
     ) {
-      const lastPage = Math.min(
-        firstPage + BATCH_SIZE - 1,
-        MAX_PAGES
+      const batch = DIRECTORES_DESTACADOS.slice(i, i + 8);
+
+      const results = await Promise.all(
+        batch.map(name =>
+          searchDirector(name, env).catch(error => {
+            console.error(
+              "Error buscando director " + name,
+              error
+            );
+            return null;
+          })
+        )
       );
 
-      const requests = [];
-
-      for (
-        let tmdbPage = firstPage;
-        tmdbPage <= lastPage;
-        tmdbPage++
-      ) {
-        requests.push(
-          tmdb(`/person/popular?page=${tmdbPage}`, env)
-        );
-      }
-
-      const responses = await Promise.all(requests);
-
-      for (const data of responses) {
-        const filtered = (data.results || []).filter(person =>
-          person.known_for_department === "Directing" &&
-          person.profile_path
-        );
-
-        candidates.push(...filtered);
-      }
+      candidates.push(...results.filter(Boolean));
     }
 
-    // Ordenar candidatos antes de comprobar su trayectoria.
-    candidates.sort(
-      (a, b) => (b.popularity || 0) - (a.popularity || 0)
-    );
+    // Evitar posibles fichas duplicadas.
+    const uniqueCandidates = [
+      ...new Map(
+        candidates.map(person => [person.id, person])
+      ).values()
+    ];
 
-    // Máximo 20 consultas individuales adicionales.
-    const selected = candidates.slice(0, 20);
+    // Comprobar los créditos reales de cada candidato.
+    for (let i = 0; i < uniqueCandidates.length; i += 8) {
+      const batch = uniqueCandidates.slice(i, i + 8);
 
-    const checked = await Promise.all(
-      selected.map(person =>
-        checkDirector(person, env).catch(error => {
-          console.error(
-            "Error comprobando director " + person.id,
-            error
-          );
-          return null;
-        })
-      )
-    );
+      const results = await Promise.all(
+        batch.map(person =>
+          checkDirector(person, env).catch(error => {
+            console.error(
+              "Error comprobando director " + person.name,
+              error
+            );
+            return null;
+          })
+        )
+      );
 
-    people.push(
-      ...checked.filter(Boolean)
-    );
+      people.push(...results.filter(Boolean));
+    }
 
-    // Orden final por popularidad.
+    // Ordenar por popularidad de TMDB.
     people.sort(
       (a, b) => (b.popularity || 0) - (a.popularity || 0)
     );
@@ -481,7 +520,7 @@ async function rankedPoster(source, rank) {
   }
 }
 
-// Ficha de actor o director con biografía y filmografía.
+// Ficha individual de actor o director.
 async function getPersonMeta(type, personId, env) {
   const data = await tmdb(
     `/person/${personId}?append_to_response=combined_credits`,
