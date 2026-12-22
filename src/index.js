@@ -244,6 +244,9 @@ async function rankedPoster(source, rank) {
           draw: [
             {
               text: String(number),
+              font: {
+                url: "https://raw.githubusercontent.com/google/fonts/main/apache/roboto/static/Roboto-Bold.ttf"
+              },
               color: "#ffffff",
               size: 76,
               top: 34,
