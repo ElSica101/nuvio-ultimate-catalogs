@@ -1,121 +1,351 @@
 
+const BASE = "https://api.themoviedb.org/3";
+const IMG = "https://image.tmdb.org/t/p/";
+const TRAKT = "https://api.trakt.tv";
+
 const catalogos = [
-  // RANKINGS SEMANALES
-  ["series", "top-series", "Top 10 Series", 10],
-  ["movie", "top-peliculas", "Top 10 Películas", 10],
+  ["series","top-series","Top 10 Series"],
+  ["movie","top-peliculas","Top 10 Películas"],
 
-  // TENDENCIAS
-  ["series", "series-populares", "Series populares", 20],
-  ["movie", "peliculas-populares", "Películas populares", 20],
-  ["series", "anime", "Anime", 20],
-  ["movie", "anime-peliculas", "Películas de anime", 20],
-  ["series", "documentales-series", "Documentales", 20],
+  ["series","series-populares","Series populares"],
+  ["movie","peliculas-populares","Películas populares"],
+  ["series","anime","Anime"],
+  ["movie","anime-peliculas","Películas de anime"],
+  ["series","documentales-series","Documentales"],
 
-  // VALORACIONES
-  ["series", "mejores-series", "Mejores series", 20],
-  ["movie", "mejores-peliculas", "Mejores películas", 20],
-  ["series", "mejor-anime", "Mejor anime", 20],
-  ["movie", "mejores-documentales", "Mejores documentales", 20],
+  ["series","mejores-series","Mejores series"],
+  ["movie","mejores-peliculas","Mejores películas"],
+  ["series","mejor-anime","Mejor anime"],
+  ["movie","mejores-documentales","Mejores documentales"],
 
-  // ESTRENOS
-  ["series", "series-nuevas", "Series nuevas", 20],
-  ["movie", "peliculas-nuevas", "Películas nuevas", 20],
-  ["series", "proximamente-series", "Próximamente", 20],
-  ["movie", "proximamente-peliculas", "Próximamente películas", 20],
+  ["series","series-nuevas","Series nuevas"],
+  ["movie","peliculas-nuevas","Películas nuevas"],
+  ["series","proximamente-series","Próximamente"],
+  ["movie","proximamente-peliculas","Próximamente películas"],
 
-  // GÉNEROS
-  ["movie", "accion", "Acción", 20],
-  ["movie", "ciencia-ficcion", "Ciencia ficción", 20],
-  ["movie", "suspense", "Suspense", 20],
-  ["movie", "terror", "Terror", 20],
-  ["series", "drama", "Drama", 20],
-  ["series", "comedia", "Comedia", 20],
-  ["series", "fantasia", "Fantasía", 20],
-  ["series", "misterio", "Misterio", 20],
+  ["movie","accion","Acción"],
+  ["movie","ciencia-ficcion","Ciencia ficción"],
+  ["movie","suspense","Suspense"],
+  ["movie","terror","Terror"],
+  ["series","drama","Drama"],
+  ["series","comedia","Comedia"],
+  ["series","fantasia","Fantasía"],
+  ["series","misterio","Misterio"],
 
-  // PLATAFORMAS
-  ["movie", "netflix", "Netflix", 20],
-  ["series", "netflix-series", "Netflix Series", 20],
-  ["movie", "hbo", "HBO Max", 20],
-  ["series", "hbo-series", "HBO Max Series", 20],
-  ["movie", "disney", "Disney+", 20],
-  ["series", "disney-series", "Disney+ Series", 20],
-  ["movie", "prime", "Prime Video", 20],
-  ["series", "prime-series", "Prime Video Series", 20],
-  ["movie", "apple", "Apple TV+", 20],
-  ["series", "apple-series", "Apple TV+ Series", 20],
-  ["movie", "filmin", "Filmin", 20],
-  ["series", "filmin-series", "Filmin Series", 20],
-  ["movie", "movistar", "Movistar Plus+", 20],
-  ["series", "movistar-series", "Movistar Plus+ Series", 20],
-  ["movie", "skyshowtime", "SkyShowtime", 20],
-  ["series", "skyshowtime-series", "SkyShowtime Series", 20],
-  ["series", "crunchyroll", "Crunchyroll", 20],
-  ["movie", "crunchyroll-peliculas", "Crunchyroll Películas", 20]
+  ["movie","netflix","Netflix"],
+  ["series","netflix-series","Netflix Series"],
+  ["movie","hbo","HBO Max"],
+  ["series","hbo-series","HBO Max Series"],
+  ["movie","disney","Disney+"],
+  ["series","disney-series","Disney+ Series"],
+  ["movie","prime","Prime Video"],
+  ["series","prime-series","Prime Video Series"],
+  ["movie","apple","Apple TV+"],
+  ["series","apple-series","Apple TV+ Series"],
+  ["movie","filmin","Filmin"],
+  ["series","filmin-series","Filmin Series"],
+  ["movie","movistar","Movistar Plus+"],
+  ["series","movistar-series","Movistar Plus+ Series"],
+  ["movie","skyshowtime","SkyShowtime"],
+  ["series","skyshowtime-series","SkyShowtime Series"],
+  ["series","crunchyroll","Crunchyroll"],
+  ["movie","crunchyroll-peliculas","Crunchyroll Películas"]
 ];
 
-const manifest = {
-  id: "com.fran.nuvio.catalogos",
-  version: "1.0.0",
-  name: "Nuvio Catálogos Definitivos",
-  description: "Películas, series, anime y documentales",
-  types: ["movie", "series"],
-  resources: ["catalog", "meta"],
-  catalogs: catalogos.map(([type, id, name, pageSize]) => ({
-    type,
-    id,
-    name,
-    pageSize,
-    extra: [{ name: "skip" }]
-  }))
+const genres = {
+  "accion": 28,
+  "ciencia-ficcion": 878,
+  "suspense": 53,
+  "terror": 27,
+  "drama": 18,
+  "comedia": 35,
+  "fantasia": 14,
+  "misterio": 9648
 };
 
-const cabeceras = {
+const providers = {
+  netflix: 8,
+  hbo: 384,
+  disney: 337,
+  prime: 119,
+  apple: 350,
+  filmin: 63,
+  movistar: 149,
+  skyshowtime: 1773,
+  crunchyroll: 283
+};
+
+const headers = {
   "Content-Type": "application/json; charset=utf-8",
   "Access-Control-Allow-Origin": "*",
   "Cache-Control": "public, max-age=300"
 };
 
+async function tmdb(path, env) {
+  const url = new URL(BASE + path);
+  url.searchParams.set("api_key", env.TMDB_API_KEY);
+  url.searchParams.set("language", "es-ES");
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error("TMDB error: " + response.status);
+  }
+  return response.json();
+}
+
+async function trakt(path, env) {
+  const response = await fetch(TRAKT + path, {
+    headers: {
+      "trakt-api-version": "2",
+      "trakt-api-key": env.TRAKT_CLIENT_ID,
+      "Content-Type": "application/json"
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error("Trakt error: " + response.status);
+  }
+  return response.json();
+}
+
+function image(path, size = "w500") {
+  return path ? IMG + size + path : null;
+}
+
+function formatMovie(item, type) {
+  const title = item.title || item.name || "";
+  const date = item.release_date || item.first_air_date || "";
+  const id = item.id;
+
+  return {
+    id: `tmdb:${id}`,
+    type,
+    name: title,
+    poster: image(item.poster_path),
+    background: image(item.backdrop_path, "w1280"),
+    posterShape: "poster",
+    description: item.overview || "",
+    releaseInfo: date.slice(0, 4),
+    genres: item.genre_ids || [],
+    imdbRating: item.vote_average
+      ? item.vote_average.toFixed(1)
+      : undefined
+  };
+}
+
+async function discover(type, id, env, page) {
+  const media = type === "movie" ? "movie" : "tv";
+  const p = Math.min(page, 500);
+  let path = `/discover/${media}?page=${p}&sort_by=popularity.desc&include_adult=false&watch_region=ES`;
+
+  if (id === "series-populares" || id === "peliculas-populares") {
+    path += "&vote_count.gte=20";
+  }
+
+  if (id === "mejores-series" || id === "mejores-peliculas") {
+    path = `/discover/${media}?page=${p}&sort_by=vote_average.desc&vote_count.gte=100`;
+  }
+
+  if (id === "series-nuevas" || id === "peliculas-nuevas") {
+    path = `/discover/${media}?page=${p}&sort_by=primary_release_date.desc&vote_count.gte=5`;
+    path += "&release_date.gte=2020-01-01";
+  }
+
+  if (id.startsWith("proximamente")) {
+    path = `/discover/${media}?page=${p}&sort_by=primary_release_date.asc&with_release_type=3|4`;
+    path += "&release_date.gte=" + new Date().toISOString().slice(0,10);
+  }
+
+  if (genres[id]) {
+    path += `&with_genres=${genres[id]}`;
+  }
+
+  if (id === "anime" || id === "anime-peliculas" ||
+      id === "mejor-anime" || id === "crunchyroll" ||
+      id === "crunchyroll-peliculas") {
+    path += "&with_genres=16&with_original_language=ja";
+  }
+
+  if (id === "documentales-series" ||
+      id === "mejores-documentales") {
+    path += "&with_genres=99";
+  }
+
+  const providerKey = id.replace("-series", "").replace("-peliculas", "");
+  if (providers[providerKey] &&
+      !["anime","anime-peliculas","mejor-anime"].includes(id)) {
+    path += `&with_watch_providers=${providers[providerKey]}&watch_region=ES`;
+  }
+
+  const data = await tmdb(path, env);
+  return (data.results || []).map(x => formatMovie(x, type));
+}
+
+async function weekly(type, env) {
+  const kind = type === "movie" ? "movies" : "shows";
+  const data = await trakt(`/${kind}/watched/weekly?limit=10`, env);
+
+  const results = [];
+  for (const entry of data.slice(0, 10)) {
+    const item = entry[type] || entry.movie || entry.show;
+    if (!item) continue;
+
+    const traktId = item.ids?.trakt;
+    if (!traktId) continue;
+
+    const found = await tmdb(
+      `/find/${item.ids?.imdb || "invalid"}?external_source=imdb_id`,
+      env
+    ).catch(() => null);
+
+    let tmdbItem = found?.[type === "movie" ? "movie_results" : "tv_results"]?.[0];
+
+    if (!tmdbItem && item.ids?.tmdb) {
+      tmdbItem = await tmdb(
+        `/${type === "movie" ? "movie" : "tv"}/${item.ids.tmdb}`,
+        env
+      ).catch(() => null);
+    }
+
+    if (tmdbItem) results.push(formatMovie(tmdbItem, type));
+  }
+
+  return results;
+}
+
+async function getMeta(type, id, env) {
+  const tmdbId = id.replace("tmdb:", "");
+  if (!/^\d+$/.test(tmdbId)) return null;
+
+  const media = type === "movie" ? "movie" : "tv";
+
+  const data = await tmdb(
+    `/${media}/${tmdbId}?append_to_response=credits,external_ids,videos`,
+    env
+  );
+
+  const credits = data.credits || {};
+
+  return {
+    id: `tmdb:${data.id}`,
+    type,
+    name: data.title || data.name,
+    poster: image(data.poster_path),
+    background: image(data.backdrop_path, "w1280"),
+    description: data.overview || "",
+    releaseInfo: (data.release_date || data.first_air_date || "").slice(0,4),
+    genres: (data.genres || []).map(g => g.name),
+    imdbRating: data.vote_average?.toFixed(1),
+    runtime: data.runtime || data.episode_run_time?.[0],
+    app_extras: {
+      cast: (credits.cast || []).slice(0,20).map(person => ({
+        name: person.name,
+        character: person.character,
+        photo: image(person.profile_path, "w185")
+      })),
+      directors: (credits.crew || [])
+        .filter(p => p.job === "Director")
+        .map(p => ({name:p.name})),
+      writers: (credits.crew || [])
+        .filter(p => ["Writer","Screenplay"].includes(p.job))
+        .slice(0,10)
+        .map(p => ({name:p.name}))
+    }
+  };
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
-    const ruta = url.pathname;
+    const path = url.pathname;
 
-    if (ruta === "/manifest.json") {
-      return new Response(JSON.stringify(manifest), {
-        headers: cabeceras
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        headers: {
+          ...headers,
+          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type"
+        }
       });
     }
 
-    if (ruta === "/health") {
-      return new Response(JSON.stringify({
-        estado: "correcto",
-        addon: manifest.name,
-        catalogos: catalogos.length
-      }), {
-        headers: cabeceras
+    if (!env.TMDB_API_KEY || !env.TRAKT_CLIENT_ID) {
+      return Response.json({error:"Faltan las claves API"}, {
+        status:500, headers
       });
     }
 
-    const coincidencia = ruta.match(
+    if (path === "/manifest.json") {
+      return Response.json({
+        id: "com.fran.nuvio.catalogos",
+        version: "2.0.0",
+        name: "Nuvio Catálogos Definitivos",
+        description: "Películas, series, anime y documentales",
+        types: ["movie","series"],
+        resources: ["catalog","meta"],
+        catalogs: catalogos.map(([type,id,name]) => ({
+          type,
+          id,
+          name,
+          pageSize: id.startsWith("top-") ? 10 : 20,
+          extra: [{name:"skip", isRequired:false}]
+        }))
+      }, {headers});
+    }
+
+    if (path === "/health") {
+      return Response.json({
+        estado:"correcto",
+        addon:"Nuvio Catálogos Definitivos",
+        catalogos:catalogos.length,
+        tmdb:!!env.TMDB_API_KEY,
+        trakt:!!env.TRAKT_CLIENT_ID
+      }, {headers});
+    }
+
+    const catalogMatch = path.match(
       /^\/catalog\/(movie|series)\/([^/]+)\.json$/
     );
 
-    if (coincidencia) {
-      return new Response(JSON.stringify({ metas: [] }), {
-        headers: cabeceras
-      });
+    if (catalogMatch) {
+      const [,type,id] = catalogMatch;
+      const config = catalogos.find(
+        item => item[0] === type && item[1] === id
+      );
+
+      if (!config) {
+        return Response.json({metas:[]},{headers});
+      }
+
+      const skip = Math.max(0, Number(url.searchParams.get("skip") || 0));
+      const page = Math.floor(skip / 20) + 1;
+
+      let metas;
+
+      if (id === "top-series" || id === "top-peliculas") {
+        metas = await weekly(type, env);
+      } else {
+        metas = await discover(type, id, env, page);
+      }
+
+      return Response.json({
+        metas: metas.slice(0, id.startsWith("top-") ? 10 : 20)
+      }, {headers});
     }
 
-    if (/^\/meta\/(movie|series)\/.+\.json$/.test(ruta)) {
-      return new Response(JSON.stringify({ meta: null }), {
-        headers: cabeceras
-      });
-    }
-
-    return new Response(
-      JSON.stringify({ error: "No encontrado" }),
-      { status: 404, headers: cabeceras }
+    const metaMatch = path.match(
+      /^\/meta\/(movie|series)\/(.+)\.json$/
     );
+
+    if (metaMatch) {
+      const [,type,encodedId] = metaMatch;
+      const id = decodeURIComponent(encodedId);
+      const meta = await getMeta(type,id,env);
+      return Response.json({meta},{headers});
+    }
+
+    return Response.json({error:"No encontrado"}, {
+      status:404, headers
+    });
   }
 };
