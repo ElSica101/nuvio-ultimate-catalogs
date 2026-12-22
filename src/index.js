@@ -144,31 +144,52 @@ function formatMovie(item, type) {
 }
 
 // Catálogos de actores y directores populares.
+// Los directores requieren recorrer más páginas porque son
+// una proporción pequeña de los resultados globales de TMDB.
 async function popularPeople(department, type, env, page) {
   const start = (page - 1) * 20;
   const end = start + 20;
 
+  const maxPages = department === "Directing" ? 40 : 5;
+  const batchSize = 8;
   const people = [];
 
-  // Máximo 5 peticiones a TMDB por consulta.
-  const MAX_PAGES = 5;
-
-  for (let tmdbPage = 1; tmdbPage <= MAX_PAGES; tmdbPage++) {
-    const data = await tmdb(
-      `/person/popular?page=${tmdbPage}`,
-      env
+  for (
+    let firstPage = 1;
+    firstPage <= maxPages;
+    firstPage += batchSize
+  ) {
+    const lastPage = Math.min(
+      firstPage + batchSize - 1,
+      maxPages
     );
 
-    const filtered = (data.results || []).filter(person =>
-      person.known_for_department === department &&
-      person.profile_path
-    );
+    const requests = [];
 
-    people.push(...filtered);
-
-    if (!data.results || data.results.length === 0) {
-      break;
+    for (
+      let tmdbPage = firstPage;
+      tmdbPage <= lastPage;
+      tmdbPage++
+    ) {
+      requests.push(
+        tmdb(`/person/popular?page=${tmdbPage}`, env)
+      );
     }
+
+    const responses = await Promise.all(requests);
+
+    for (const data of responses) {
+      const filtered = (data.results || []).filter(person =>
+        person.known_for_department === department &&
+        person.profile_path
+      );
+
+      people.push(...filtered);
+    }
+
+    people.sort(
+      (a, b) => (b.popularity || 0) - (a.popularity || 0)
+    );
 
     if (people.length >= end) {
       break;
