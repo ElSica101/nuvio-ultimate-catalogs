@@ -143,57 +143,128 @@ function formatMovie(item, type) {
   };
 }
 
+// Comprueba que una persona tenga trayectoria real como director.
+async function checkDirector(person, env) {
+  const data = await tmdb(
+    `/person/${person.id}?append_to_response=movie_credits,tv_credits`,
+    env
+  );
+
+  const movieCredits = data.movie_credits?.crew || [];
+  const tvCredits = data.tv_credits?.crew || [];
+
+  const directingCredits = [
+    ...movieCredits,
+    ...tvCredits
+  ].filter(item =>
+    item.department === "Directing" &&
+    item.job === "Director"
+  );
+
+  // Evita perfiles con una trayectoria demasiado pequeña.
+  if (directingCredits.length < 2) {
+    return null;
+  }
+
+  return {
+    ...person,
+    directingCount: directingCredits.length
+  };
+}
+
 // Catálogos de actores y directores populares.
-// Los directores requieren recorrer más páginas porque son
-// una proporción pequeña de los resultados globales de TMDB.
 async function popularPeople(department, type, env, page) {
   const start = (page - 1) * 20;
   const end = start + 20;
 
-  const maxPages = department === "Directing" ? 40 : 5;
-  const batchSize = 8;
   const people = [];
 
-  for (
-    let firstPage = 1;
-    firstPage <= maxPages;
-    firstPage += batchSize
-  ) {
-    const lastPage = Math.min(
-      firstPage + batchSize - 1,
-      maxPages
-    );
-
-    const requests = [];
-
-    for (
-      let tmdbPage = firstPage;
-      tmdbPage <= lastPage;
-      tmdbPage++
-    ) {
-      requests.push(
-        tmdb(`/person/popular?page=${tmdbPage}`, env)
+  if (department === "Acting") {
+    // Los actores mantienen la búsqueda anterior.
+    for (let tmdbPage = 1; tmdbPage <= 5; tmdbPage++) {
+      const data = await tmdb(
+        `/person/popular?page=${tmdbPage}`,
+        env
       );
-    }
 
-    const responses = await Promise.all(requests);
-
-    for (const data of responses) {
       const filtered = (data.results || []).filter(person =>
-        person.known_for_department === department &&
+        person.known_for_department === "Acting" &&
         person.profile_path
       );
 
       people.push(...filtered);
+
+      if (people.length >= end) break;
     }
 
-    people.sort(
+  } else {
+    // Directores: búsqueda limitada a 30 páginas.
+    const MAX_PAGES = 30;
+    const BATCH_SIZE = 8;
+    const candidates = [];
+
+    for (
+      let firstPage = 1;
+      firstPage <= MAX_PAGES;
+      firstPage += BATCH_SIZE
+    ) {
+      const lastPage = Math.min(
+        firstPage + BATCH_SIZE - 1,
+        MAX_PAGES
+      );
+
+      const requests = [];
+
+      for (
+        let tmdbPage = firstPage;
+        tmdbPage <= lastPage;
+        tmdbPage++
+      ) {
+        requests.push(
+          tmdb(`/person/popular?page=${tmdbPage}`, env)
+        );
+      }
+
+      const responses = await Promise.all(requests);
+
+      for (const data of responses) {
+        const filtered = (data.results || []).filter(person =>
+          person.known_for_department === "Directing" &&
+          person.profile_path
+        );
+
+        candidates.push(...filtered);
+      }
+    }
+
+    // Ordenar candidatos antes de comprobar su trayectoria.
+    candidates.sort(
       (a, b) => (b.popularity || 0) - (a.popularity || 0)
     );
 
-    if (people.length >= end) {
-      break;
-    }
+    // Máximo 20 consultas individuales adicionales.
+    const selected = candidates.slice(0, 20);
+
+    const checked = await Promise.all(
+      selected.map(person =>
+        checkDirector(person, env).catch(error => {
+          console.error(
+            "Error comprobando director " + person.id,
+            error
+          );
+          return null;
+        })
+      )
+    );
+
+    people.push(
+      ...checked.filter(Boolean)
+    );
+
+    // Orden final por popularidad.
+    people.sort(
+      (a, b) => (b.popularity || 0) - (a.popularity || 0)
+    );
   }
 
   return people.slice(start, end).map(person => {
@@ -202,6 +273,10 @@ async function popularPeople(department, type, env, page) {
       .map(item => item.title || item.name)
       .filter(Boolean);
 
+    const description = knownFor.length
+      ? `Popularidad: ${Math.round(person.popularity || 0)}. Conocido por: ${knownFor.join(", ")}`
+      : `Popularidad: ${Math.round(person.popularity || 0)}.`;
+
     return {
       id: `person:${person.id}`,
       type,
@@ -209,9 +284,7 @@ async function popularPeople(department, type, env, page) {
       poster: image(person.profile_path),
       background: null,
       posterShape: "poster",
-      description: knownFor.length
-        ? `Popularidad: ${Math.round(person.popularity || 0)}. Conocido por: ${knownFor.join(", ")}`
-        : `Popularidad: ${Math.round(person.popularity || 0)}.`,
+      description,
       genres: [department]
     };
   });
@@ -306,8 +379,7 @@ async function weekly(type, env, origin) {
   }));
 }
 
-// Genera pósteres WebP con números dorados o blancos
-// y contorno negro para mejorar la visibilidad.
+// Genera pósteres WebP con números dorados o blancos.
 async function rankedPoster(source, rank) {
   const number = Math.max(1, Math.min(10, Number(rank) || 1));
 
@@ -417,7 +489,6 @@ async function getPersonMeta(type, personId, env) {
   );
 
   const department = data.known_for_department || "";
-
   const combined = data.combined_credits || {};
 
   let credits;
