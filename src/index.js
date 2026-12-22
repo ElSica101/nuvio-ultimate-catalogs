@@ -227,8 +227,6 @@ async function popularPeople(department, type, env, page) {
   const people = [];
 
   if (department === "Acting") {
-    // Se consultan varias páginas, pero se descartan
-    // perfiles con popularidad demasiado baja.
     for (let tmdbPage = 1; tmdbPage <= 5; tmdbPage++) {
       const data = await tmdb(
         `/person/popular?page=${tmdbPage}`,
@@ -244,7 +242,6 @@ async function popularPeople(department, type, env, page) {
       people.push(...filtered);
     }
 
-    // Ordenar siempre de mayor a menor popularidad.
     people.sort(
       (a, b) => (b.popularity || 0) - (a.popularity || 0)
     );
@@ -394,10 +391,15 @@ async function discover(type, id, env, page) {
   );
 }
 
-// Top 10 de títulos disponibles en España según TMDB.
-// Ordenados por popularidad, no por audiencia real española.
+// Top 10 de títulos disponibles en España.
+// Ordenados por popularidad TMDB, no por audiencia real española.
 async function weekly(type, env, origin) {
   const media = type === "movie" ? "movie" : "tv";
+  const today = new Date().toISOString().slice(0, 10);
+
+  const dateFilter = type === "movie"
+    ? `&release_date.lte=${today}`
+    : `&first_air_date.lte=${today}`;
 
   const path =
     `/discover/${media}?page=1` +
@@ -405,12 +407,18 @@ async function weekly(type, env, origin) {
     `&include_adult=false` +
     `&watch_region=ES` +
     `&with_watch_monetization_types=flatrate|free|ads|rent|buy` +
-    `&vote_count.gte=50`;
+    `&vote_count.gte=50` +
+    `&vote_average.gte=6.0` +
+    dateFilter;
 
   const data = await tmdb(path, env);
 
   const results = (data.results || [])
-    .filter(item => item.poster_path)
+    .filter(item =>
+      item.poster_path &&
+      (item.vote_count || 0) >= 50 &&
+      (item.vote_average || 0) >= 6.0
+    )
     .slice(0, 10)
     .map(item => formatMovie(item, type));
 
@@ -431,7 +439,6 @@ async function rankedPoster(source, rank) {
 
   const isTopThree = number <= 3;
 
-  // Los tres primeros puestos destacan mucho más.
   const size = isTopThree ? 165 : 100;
   const color = isTopThree ? "#FFD700" : "#FFFFFF";
 
@@ -712,7 +719,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.0.5",
+        version: "2.0.6",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -722,7 +729,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.0.5",
+        version: "2.0.6",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
