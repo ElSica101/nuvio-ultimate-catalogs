@@ -1,3 +1,4 @@
+
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
@@ -58,7 +59,7 @@ const genres = {
 
 const providers = {
   netflix: 8,
-  hbo: 384,
+  hbo: 1899,
   disney: 337,
   prime: 119,
   apple: 350,
@@ -1236,7 +1237,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.1.2",
+        version: "2.1.3",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -1251,7 +1252,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.1.2",
+        version: "2.1.3",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
@@ -1269,7 +1270,9 @@ export default {
 
           ...(
             id === "actores-populares" ||
-            id === "directores-populares"
+            id === "directores-populares" ||
+            id === "hbo" ||
+            id === "hbo-series"
               ? { showInHome: true }
               : {}
           )
