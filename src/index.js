@@ -1254,7 +1254,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.1.4",
+        version: "2.1.5",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -1269,7 +1269,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.1.4",
+        version: "2.1.5",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
@@ -1359,11 +1359,20 @@ export default {
         method: "GET"
       });
 
-      // Si existe una copia válida, se devuelve sin consultar TMDB.
+      // Si existe una copia válida, se devuelve indicando HIT.
       const cachedResponse = await cache.match(cacheKey);
 
       if (cachedResponse) {
-        return cachedResponse;
+        const hitHeaders = new Headers(cachedResponse.headers);
+
+        hitHeaders.set("X-Catalog-Cache", "HIT");
+        hitHeaders.set("X-Catalog-Cache-TTL", String(ttl));
+
+        return new Response(cachedResponse.body, {
+          status: cachedResponse.status,
+          statusText: cachedResponse.statusText,
+          headers: hitHeaders
+        });
       }
 
       let metas;
@@ -1381,19 +1390,32 @@ export default {
         metas = await discover(type, id, env, page);
       }
 
+      // Creamos la respuesta que se guardará en caché.
+      // No lleva la cabecera HIT/MISS para no guardar un MISS permanente.
       const response = Response.json({
         metas: metas.slice(0, id.startsWith("top-") ? 10 : 20)
       }, {
         headers: {
           ...headers,
-          "Cache-Control": `public, max-age=${ttl}`
+          "Cache-Control": `public, max-age=${ttl}`,
+          "X-Catalog-Cache-TTL": String(ttl)
         }
       });
 
-      // Guardamos la respuesta durante el tiempo asignado al catálogo.
+      // Guardamos la respuesta limpia durante el tiempo asignado.
       await cache.put(cacheKey, response.clone());
 
-      return response;
+      // La petición actual se identifica como MISS.
+      const missHeaders = new Headers(response.headers);
+
+      missHeaders.set("X-Catalog-Cache", "MISS");
+      missHeaders.set("X-Catalog-Cache-TTL", String(ttl));
+
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: missHeaders
+      });
     }
 
     const metaMatch = path.match(
