@@ -324,7 +324,7 @@ async function checkDirector(person, env) {
   };
 }
 
-// Catálogo de actores y directores.
+// Catálogo de actores y directores con paginación real.
 async function popularPeople(department, type, env, page) {
   const people = [];
   const usedIds = new Set();
@@ -358,7 +358,7 @@ async function popularPeople(department, type, env, page) {
       people.push(person);
     }
 
-    if (people.length < 20 && page <= 10) {
+    if (people.length < 20) {
       try {
         const data = await tmdb(
           `/person/popular?page=${page}`,
@@ -441,27 +441,30 @@ async function popularPeople(department, type, env, page) {
     );
   }
 
-  return people.slice(0, 20).map(person => {
-    const knownFor = (person.known_for || [])
-      .slice(0, 3)
-      .map(item => item.title || item.name)
-      .filter(Boolean);
+  // Cada petición devuelve su propio tramo de 20 personas.
+  return people
+    .slice((page - 1) * 20, page * 20)
+    .map(person => {
+      const knownFor = (person.known_for || [])
+        .slice(0, 3)
+        .map(item => item.title || item.name)
+        .filter(Boolean);
 
-    const description = knownFor.length
-      ? `Popularidad: ${Math.round(person.popularity || 0)}. Conocido por: ${knownFor.join(", ")}`
-      : `Popularidad: ${Math.round(person.popularity || 0)}.`;
+      const description = knownFor.length
+        ? `Popularidad: ${Math.round(person.popularity || 0)}. Conocido por: ${knownFor.join(", ")}`
+        : `Popularidad: ${Math.round(person.popularity || 0)}.`;
 
-    return {
-      id: `person:${person.id}`,
-      type,
-      name: person.name,
-      poster: image(person.profile_path),
-      background: null,
-      posterShape: "poster",
-      description,
-      genres: [department]
-    };
-  });
+      return {
+        id: `person:${person.id}`,
+        type,
+        name: person.name,
+        poster: image(person.profile_path),
+        background: null,
+        posterShape: "poster",
+        description,
+        genres: [department]
+      };
+    });
 }
 
 // CATÁLOGOS, PLATAFORMAS Y FILTROS.
@@ -841,8 +844,6 @@ async function rankedPoster(source, rank) {
 }
 
 // Ficha individual de actor o director.
-// El fondo utiliza exclusivamente la fotografía de la persona.
-// Si TMDB no tiene fotografía, el fondo será null.
 async function getPersonMeta(type, personId, env) {
   const data = await tmdb(
     `/person/${personId}?append_to_response=combined_credits`,
@@ -909,21 +910,13 @@ async function getPersonMeta(type, personId, env) {
     type,
     name: data.name,
     poster: image(data.profile_path),
-
-    // CAMBIO: fotografía de la propia persona como fondo.
-    // Nunca se utiliza el fondo de una película o serie.
-    // Si no hay fotografía, devuelve null.
     background: image(data.profile_path, "w1280"),
-
     posterShape: "poster",
     description,
     releaseInfo: data.birthday
       ? data.birthday.slice(0, 4)
       : "",
     genres: [department].filter(Boolean),
-
-    // Identificador TMDB de la propia persona.
-    // Se conserva la navegación nativa CastDetail de Nuvio.
     app_extras: {
       cast: [
         {
@@ -1066,8 +1059,16 @@ export default {
           type,
           id,
           name,
+
+          // Los Top 10 conservan sus 10 elementos y no cargan más.
           pageSize: id.startsWith("top-") ? 10 : 20,
-          extra: [{ name: "skip", isRequired: false }],
+
+          // Nuvio necesita skip para solicitar páginas adicionales.
+          // Los Top 10 quedan excluidos de la paginación.
+          extra: id.startsWith("top-")
+            ? []
+            : [{ name: "skip", isRequired: false }],
+
           ...(
             id === "actores-populares" ||
             id === "directores-populares"
@@ -1093,12 +1094,16 @@ export default {
       });
     }
 
+    // PAGINACIÓN:
+    // Nuvio envía skip en la ruta:
+    // /catalog/movie/netflix/skip=20.json
+    // También aceptamos skip como parámetro de consulta.
     const catalogMatch = path.match(
-      /^\/catalog\/(movie|series)\/([^/]+)\.json$/
+      /^\/catalog\/(movie|series)\/([^/]+?)(?:\/(.+))?\.json$/
     );
 
     if (catalogMatch) {
-      const [, type, id] = catalogMatch;
+      const [, type, id, extraPath] = catalogMatch;
 
       const config = catalogos.find(
         item => item[0] === type && item[1] === id
@@ -1108,11 +1113,18 @@ export default {
         return Response.json({ metas: [] }, { headers });
       }
 
+      const pathExtras = new URLSearchParams(extraPath || "");
+      const skipValue =
+        pathExtras.get("skip") ??
+        url.searchParams.get("skip") ??
+        "0";
+
       const skip = Math.max(
         0,
-        Number(url.searchParams.get("skip") || 0)
+        Number.parseInt(skipValue, 10) || 0
       );
 
+      // Cada página normal contiene 20 elementos.
       const page = Math.floor(skip / 20) + 1;
 
       let metas;
