@@ -1,4 +1,3 @@
-
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
@@ -331,7 +330,6 @@ async function popularPeople(department, type, env, page) {
 
   if (department === "Acting") {
 
-    // Busca 20 actores destacados por página.
     const actorStart = (page - 1) * 20;
     const actorEnd = actorStart + 20;
 
@@ -352,7 +350,6 @@ async function popularPeople(department, type, env, page) {
       )
     );
 
-    // Las estrellas seleccionadas siempre van primero.
     for (const person of featuredResults) {
       if (!person || usedIds.has(person.id)) continue;
 
@@ -360,7 +357,6 @@ async function popularPeople(department, type, env, page) {
       people.push(person);
     }
 
-    // Solo completa con TMDB si faltan actores destacados.
     if (people.length < 20 && page <= 10) {
       try {
         const data = await tmdb(
@@ -565,14 +561,12 @@ async function discover(type, id, env, page) {
   );
 }
 
-// Calcula una fecha anterior a hoy.
 function yearsAgo(years) {
   const date = new Date();
   date.setUTCFullYear(date.getUTCFullYear() - years);
   return date.toISOString().slice(0, 10);
 }
 
-// Criterios progresivos para completar siempre el Top 10.
 function rankingLevels(type) {
   if (type === "series") {
     return [
@@ -593,7 +587,6 @@ function rankingLevels(type) {
   ];
 }
 
-// Comprueba que el título ya se haya estrenado.
 function isReleased(item, type, today) {
   const date = type === "movie"
     ? item.release_date
@@ -602,7 +595,6 @@ function isReleased(item, type, today) {
   return Boolean(date && date <= today);
 }
 
-// Obtiene títulos por popularidad y aplica los filtros.
 async function getRankingCandidates(
   type,
   env,
@@ -642,7 +634,6 @@ async function getRankingCandidates(
   );
 }
 
-// Top 10: primero títulos recientes y conocidos.
 async function weekly(type, env, origin) {
   const today = new Date().toISOString().slice(0, 10);
   const levels = rankingLevels(type);
@@ -687,7 +678,6 @@ async function weekly(type, env, origin) {
     }
   }
 
-  // Último recurso: completar con títulos disponibles en España.
   if (selected.length < 10) {
     for (let page = 1; page <= 5; page++) {
       if (selected.length >= 10) break;
@@ -743,7 +733,6 @@ async function weekly(type, env, origin) {
   }));
 }
 
-// Genera pósteres WebP con numeración más grande.
 async function rankedPoster(source, rank) {
   const number = Math.max(1, Math.min(10, Number(rank) || 1));
 
@@ -851,6 +840,10 @@ async function rankedPoster(source, rank) {
 }
 
 // Ficha individual de actor o director.
+// PRUEBA 2.1.2:
+// Añadimos a la propia persona en app_extras.cast,
+// incluyendo su ID TMDB numérico para intentar activar
+// la navegación nativa CastDetail de Nuvio.
 async function getPersonMeta(type, personId, env) {
   const data = await tmdb(
     `/person/${personId}?append_to_response=combined_credits`,
@@ -910,6 +903,10 @@ async function getPersonMeta(type, personId, env) {
 
   const backdrop = credits.find(item => item.backdrop_path);
 
+  const personCharacter = department === "Directing"
+    ? "Director"
+    : "Actor";
+
   return {
     id: `person:${data.id}`,
     type,
@@ -923,7 +920,21 @@ async function getPersonMeta(type, personId, env) {
     releaseInfo: data.birthday
       ? data.birthday.slice(0, 4)
       : "",
-    genres: [department].filter(Boolean)
+    genres: [department].filter(Boolean),
+
+    // NUEVO: identificador TMDB de la propia persona.
+    // Nuvio podrá intentar utilizarlo al pulsar su tarjeta
+    // de reparto y abrir la pantalla nativa CastDetail.
+    app_extras: {
+      cast: [
+        {
+          name: data.name,
+          character: personCharacter,
+          photo: image(data.profile_path, "w185"),
+          tmdbId: Number(data.id)
+        }
+      ]
+    }
   };
 }
 
@@ -1032,7 +1043,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.1.1",
+        version: "2.1.2",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -1047,7 +1058,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.1.1",
+        version: "2.1.2",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
