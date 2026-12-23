@@ -345,36 +345,60 @@ async function popularPeople(department, type, env, page) {
   });
 }
 
+// CATÁLOGOS, PLATAFORMAS Y FILTROS.
 async function discover(type, id, env, page) {
   const media = type === "movie" ? "movie" : "tv";
   const p = Math.min(page, 500);
+  const isMovie = media === "movie";
 
-  let path =
-    `/discover/${media}?page=${p}&sort_by=popularity.desc&include_adult=false&watch_region=ES`;
+  const params = new URLSearchParams();
+
+  params.set("page", String(p));
+  params.set("sort_by", "popularity.desc");
+  params.set("include_adult", "false");
+  params.set("watch_region", "ES");
 
   if (id === "series-populares" || id === "peliculas-populares") {
-    path += "&vote_count.gte=20";
+    params.set("vote_count.gte", "20");
   }
 
   if (id === "mejores-series" || id === "mejores-peliculas") {
-    path =
-      `/discover/${media}?page=${p}&sort_by=vote_average.desc&vote_count.gte=100`;
+    params.set("sort_by", "vote_average.desc");
+    params.set("vote_count.gte", "100");
   }
 
   if (id === "series-nuevas" || id === "peliculas-nuevas") {
-    path =
-      `/discover/${media}?page=${p}&sort_by=primary_release_date.desc&vote_count.gte=5`;
-    path += "&release_date.gte=2020-01-01";
+    params.set(
+      "sort_by",
+      isMovie ? "primary_release_date.desc" : "first_air_date.desc"
+    );
+    params.set("vote_count.gte", "5");
+
+    if (isMovie) {
+      params.set("primary_release_date.gte", "2020-01-01");
+    } else {
+      params.set("first_air_date.gte", "2020-01-01");
+    }
   }
 
   if (id.startsWith("proximamente")) {
-    path =
-      `/discover/${media}?page=${p}&sort_by=primary_release_date.asc&with_release_type=3|4`;
-    path += "&release_date.gte=" + new Date().toISOString().slice(0, 10);
+    params.set(
+      "sort_by",
+      isMovie ? "primary_release_date.asc" : "first_air_date.asc"
+    );
+
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (isMovie) {
+      params.set("with_release_type", "3|4");
+      params.set("primary_release_date.gte", today);
+    } else {
+      params.set("first_air_date.gte", today);
+    }
   }
 
   if (genres[id]) {
-    path += `&with_genres=${genres[id]}`;
+    params.set("with_genres", String(genres[id]));
   }
 
   if (
@@ -384,14 +408,15 @@ async function discover(type, id, env, page) {
     id === "crunchyroll" ||
     id === "crunchyroll-peliculas"
   ) {
-    path += "&with_genres=16&with_original_language=ja";
+    params.set("with_genres", "16");
+    params.set("with_original_language", "ja");
   }
 
   if (
     id === "documentales-series" ||
     id === "mejores-documentales"
   ) {
-    path += "&with_genres=99";
+    params.set("with_genres", "99");
   }
 
   const providerKey = id
@@ -402,11 +427,16 @@ async function discover(type, id, env, page) {
     providers[providerKey] &&
     !["anime", "anime-peliculas", "mejor-anime"].includes(id)
   ) {
-    path +=
-      `&with_watch_providers=${providers[providerKey]}&watch_region=ES`;
+    params.set(
+      "with_watch_providers",
+      String(providers[providerKey])
+    );
   }
 
-  const data = await tmdb(path, env);
+  const data = await tmdb(
+    `/discover/${media}?${params.toString()}`,
+    env
+  );
 
   return (data.results || []).map(item =>
     formatMovie(item, type)
@@ -882,7 +912,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.0.7",
+        version: "2.0.8",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -892,7 +922,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.0.7",
+        version: "2.0.8",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
