@@ -128,7 +128,6 @@ const DIRECTORES_DESTACADOS = [
   "Sofia Coppola",
   "David Lynch",
   "Michael Mann",
-
   "Stanley Kubrick",
   "Akira Kurosawa",
   "Alfred Hitchcock",
@@ -285,7 +284,6 @@ const ACTORES_DESTACADOS = [
   "Bruce Willis",
   "Sylvester Stallone",
   "Arnold Schwarzenegger",
-
   "James Stewart",
   "Marlon Brando",
   "Humphrey Bogart",
@@ -672,65 +670,89 @@ async function popularPeople(department, type, env, page) {
   } else {
 
     // DIRECTORES:
-    // Se utiliza /person/popular de TMDB.
-    // TMDB entrega los resultados ordenados por popularidad.
-    // Se conserva ese orden y se filtran los perfiles
-    // clasificados por TMDB dentro de "Directing".
+    // Se buscan todos los nombres de DIRECTORES_DESTACADOS.
+    // No se depende de known_for_department, porque TMDB
+    // clasifica a algunos grandes directores en otras profesiones.
     //
-    // No se hacen búsquedas individuales de cada director.
-    // Esto reduce drásticamente las consultas al servidor.
+    // Primero se reúnen los candidatos y se ordenan por
+    // popularidad global de TMDB.
+    //
+    // Después se comprueban sus créditos de dirección
+    // siguiendo ese orden. Así se evita consultar todos
+    // los créditos si ya tenemos suficientes resultados.
+    //
+    // Se mantiene la lista original y se muestran 20 por página.
 
     const targetCount = page * 20;
+    const candidates = [];
+    const candidateIds = new Set();
 
-    // Se recorren páginas de popularidad global hasta reunir
-    // los directores necesarios para la página solicitada.
-    // El límite evita consultas ilimitadas a TMDB.
-
-    const maxPages = Math.min(
-      30,
-      Math.max(10, page * 15)
-    );
+    // Buscar los directores en grupos para evitar
+    // lanzar todas las peticiones a la vez.
 
     for (
-      let tmdbPage = 1;
-      tmdbPage <= maxPages;
-      tmdbPage++
+      let i = 0;
+      i < DIRECTORES_DESTACADOS.length;
+      i += 8
     ) {
-      if (people.length >= targetCount) break;
+      const batch = DIRECTORES_DESTACADOS.slice(i, i + 8);
 
-      try {
-        const data = await tmdb(
-          `/person/popular?page=${tmdbPage}`,
-          env
-        );
+      const results = await Promise.all(
+        batch.map(name =>
+          searchDirector(name, env).catch(error => {
+            console.error(
+              "Error buscando director " + name,
+              error
+            );
+            return null;
+          })
+        )
+      );
 
-        const results = data.results || [];
+      for (const person of results) {
+        if (!person || candidateIds.has(person.id)) continue;
 
-        if (results.length === 0) break;
+        candidateIds.add(person.id);
+        candidates.push(person);
+      }
+    }
 
-        for (const person of results) {
-          if (
-            person.known_for_department !== "Directing" ||
-            !person.profile_path ||
-            usedIds.has(person.id)
-          ) {
-            continue;
-          }
+    // Ordenar todos los candidatos por popularidad TMDB.
+    candidates.sort((a, b) =>
+      (b.popularity || 0) - (a.popularity || 0)
+    );
 
-          usedIds.add(person.id);
-          people.push(person);
+    // Validar los créditos por grupos, respetando el orden.
+    // Los candidatos de los siguientes grupos siempre tienen
+    // una popularidad igual o inferior a los anteriores.
 
-          if (people.length >= targetCount) break;
-        }
+    for (
+      let i = 0;
+      i < candidates.length && people.length < targetCount;
+      i += 8
+    ) {
+      const batch = candidates.slice(i, i + 8);
 
-      } catch (error) {
-        console.error(
-          "Error consultando directores populares, página " +
-          tmdbPage,
-          error
-        );
+      const checkedResults = await Promise.all(
+        batch.map(person =>
+          checkDirector(person, env).catch(error => {
+            console.error(
+              "Error comprobando director " + person.name,
+              error
+            );
+            return null;
+          })
+        )
+      );
 
-        break;
+      // Promise.all conserva el orden original del grupo.
+      for (const person of checkedResults) {
+        if (!person || usedIds.has(person.id)) continue;
+
+        usedIds.add(person.id);
+        people.push(person);
+
+        if (people.length >= targetCount) break;
       }
     }
   }
