@@ -130,18 +130,40 @@ const DIRECTORES_DESTACADOS = [
   "Michael Mann"
 ];
 
+// TMDB con registro detallado de errores.
 async function tmdb(path, env) {
-  const url = new URL(BASE + path);
-  url.searchParams.set("api_key", env.TMDB_API_KEY);
-  url.searchParams.set("language", "es-ES");
+  try {
+    if (!env.TMDB_API_KEY) {
+      throw new Error("TMDB_API_KEY no está configurada.");
+    }
 
-  const response = await fetch(url);
+    const url = new URL(BASE + path);
+    url.searchParams.set("api_key", env.TMDB_API_KEY);
+    url.searchParams.set("language", "es-ES");
 
-  if (!response.ok) {
-    throw new Error("TMDB error: " + response.status);
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      const body = await response.text();
+
+      throw new Error(
+        "TMDB HTTP " +
+        response.status +
+        ": " +
+        body.slice(0, 500)
+      );
+    }
+
+    return await response.json();
+
+  } catch (error) {
+    console.error(
+      "ERROR REAL TMDB:",
+      error.stack || error.message || error
+    );
+
+    throw error;
   }
-
-  return response.json();
 }
 
 function image(path, size = "w500") {
@@ -480,7 +502,6 @@ async function weekly(type, env, origin) {
   for (const level of levels) {
     if (selected.length >= 10) break;
 
-    // Se consultan páginas adicionales si hacen falta títulos.
     for (let page = 1; page <= 3; page++) {
       if (selected.length >= 10) break;
 
