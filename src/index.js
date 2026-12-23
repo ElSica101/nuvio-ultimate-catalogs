@@ -247,21 +247,29 @@ async function popularPeople(department, type, env, page) {
   const end = start + 20;
 
   const people = [];
+  const usedIds = new Set();
 
   if (department === "Acting") {
+    // Consultamos cinco páginas de TMDB para conseguir
+    // hasta 100 actores, sin repetir perfiles.
     for (let tmdbPage = 1; tmdbPage <= 5; tmdbPage++) {
       const data = await tmdb(
         `/person/popular?page=${tmdbPage}`,
         env
       );
 
-      const filtered = (data.results || []).filter(person =>
-        person.known_for_department === "Acting" &&
-        person.profile_path &&
-        (person.popularity || 0) >= 3.5
-      );
+      for (const person of data.results || []) {
+        if (
+          person.known_for_department !== "Acting" ||
+          !person.profile_path ||
+          usedIds.has(person.id)
+        ) {
+          continue;
+        }
 
-      people.push(...filtered);
+        usedIds.add(person.id);
+        people.push(person);
+      }
     }
 
     people.sort(
