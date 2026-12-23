@@ -102,8 +102,7 @@ const genreNames = {
   10767: "Talk show"
 };
 
-// Directores destacados: se mantienen los originales
-// y se añaden más nombres al final.
+// Directores destacados.
 const DIRECTORES_DESTACADOS = [
   "Christopher Nolan",
   "Steven Spielberg",
@@ -204,8 +203,7 @@ const DIRECTORES_DESTACADOS = [
   "Barry Jenkins"
 ];
 
-// Actores destacados: los nombres originales conservan
-// sus posiciones y los nuevos se añaden después.
+// Actores destacados.
 const ACTORES_DESTACADOS = [
   "Brad Pitt",
   "Leonardo DiCaprio",
@@ -603,12 +601,16 @@ async function checkDirector(person, env) {
   };
 }
 
-// Catálogo de actores y directores con paginación real.
+// CATÁLOGO DE ACTORES Y DIRECTORES.
 async function popularPeople(department, type, env, page) {
   const people = [];
   const usedIds = new Set();
 
   if (department === "Acting") {
+
+    // ACTORES:
+    // Se conserva el orden original de ACTORES_DESTACADOS.
+    // Se muestran 20 por página.
 
     const actorStart = (page - 1) * 20;
     const actorEnd = actorStart + 20;
@@ -637,6 +639,7 @@ async function popularPeople(department, type, env, page) {
       people.push(person);
     }
 
+    // Si faltan actores, se completa con los populares de TMDB.
     if (people.length < 20) {
       try {
         const data = await tmdb(
@@ -667,62 +670,74 @@ async function popularPeople(department, type, env, page) {
     }
 
   } else {
-    const candidates = [];
+
+    // DIRECTORES:
+    // Se utiliza /person/popular de TMDB.
+    // TMDB entrega los resultados ordenados por popularidad.
+    // Se conserva ese orden y se filtran los perfiles
+    // clasificados por TMDB dentro de "Directing".
+    //
+    // No se hacen búsquedas individuales de cada director.
+    // Esto reduce drásticamente las consultas al servidor.
+
+    const targetCount = page * 20;
+
+    // Se recorren páginas de popularidad global hasta reunir
+    // los directores necesarios para la página solicitada.
+    // El límite evita consultas ilimitadas a TMDB.
+
+    const maxPages = Math.min(
+      30,
+      Math.max(10, page * 15)
+    );
 
     for (
-      let i = 0;
-      i < DIRECTORES_DESTACADOS.length;
-      i += 8
+      let tmdbPage = 1;
+      tmdbPage <= maxPages;
+      tmdbPage++
     ) {
-      const batch = DIRECTORES_DESTACADOS.slice(i, i + 8);
+      if (people.length >= targetCount) break;
 
-      const results = await Promise.all(
-        batch.map(name =>
-          searchDirector(name, env).catch(error => {
-            console.error(
-              "Error buscando director " + name,
-              error
-            );
-            return null;
-          })
-        )
-      );
+      try {
+        const data = await tmdb(
+          `/person/popular?page=${tmdbPage}`,
+          env
+        );
 
-      candidates.push(...results.filter(Boolean));
+        const results = data.results || [];
+
+        if (results.length === 0) break;
+
+        for (const person of results) {
+          if (
+            person.known_for_department !== "Directing" ||
+            !person.profile_path ||
+            usedIds.has(person.id)
+          ) {
+            continue;
+          }
+
+          usedIds.add(person.id);
+          people.push(person);
+
+          if (people.length >= targetCount) break;
+        }
+
+      } catch (error) {
+        console.error(
+          "Error consultando directores populares, página " +
+          tmdbPage,
+          error
+        );
+
+        break;
+      }
     }
-
-    const uniqueCandidates = [
-      ...new Map(
-        candidates.map(person => [person.id, person])
-      ).values()
-    ];
-
-    for (let i = 0; i < uniqueCandidates.length; i += 8) {
-      const batch = uniqueCandidates.slice(i, i + 8);
-
-      const results = await Promise.all(
-        batch.map(person =>
-          checkDirector(person, env).catch(error => {
-            console.error(
-              "Error comprobando director " + person.name,
-              error
-            );
-            return null;
-          })
-        )
-      );
-
-      people.push(...results.filter(Boolean));
-    }
-
-    people.sort(
-      (a, b) => (b.popularity || 0) - (a.popularity || 0)
-    );
   }
 
-  // Los actores ya vienen divididos en grupos de 20
-  // desde ACTORES_DESTACADOS. No se vuelven a paginar.
-  // Los directores sí se ordenan y se dividen aquí.
+  // Los actores ya vienen divididos en grupos de 20.
+  // Los directores se dividen después de reunir los populares.
+
   const pagePeople = department === "Acting"
     ? people.slice(0, 20)
     : people.slice((page - 1) * 20, page * 20);
@@ -1343,11 +1358,8 @@ export default {
           id,
           name,
 
-          // Los Top 10 conservan sus 10 elementos y no cargan más.
           pageSize: id.startsWith("top-") ? 10 : 20,
 
-          // Nuvio necesita skip para solicitar páginas adicionales.
-          // Los Top 10 quedan excluidos de la paginación.
           extra: id.startsWith("top-")
             ? []
             : [{ name: "skip", isRequired: false }],
@@ -1381,6 +1393,7 @@ export default {
     // Nuvio envía skip en la ruta:
     // /catalog/movie/netflix/skip=20.json
     // También aceptamos skip como parámetro de consulta.
+
     const catalogMatch = path.match(
       /^\/catalog\/(movie|series)\/([^/]+?)(?:\/(.+))?\.json$/
     );
