@@ -1,4 +1,3 @@
-
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
@@ -583,11 +582,6 @@ async function popularPeople(department, type, env, page) {
     ? ACTORES_DESTACADOS.slice(start, start + 20)
     : DIRECTORES_DESTACADOS.slice(start, start + 20);
 
-  // ACTORES Y DIRECTORES:
-  // Se respeta el orden de prioridad de sus respectivas listas.
-  // Se buscan únicamente los 20 nombres correspondientes a la página.
-  // Así evitamos superar el límite de subrequests de Cloudflare.
-
   const featuredResults = await Promise.all(
     batchNames.map(name =>
       searchDirector(name, env).catch(error => {
@@ -608,9 +602,6 @@ async function popularPeople(department, type, env, page) {
     usedIds.add(person.id);
     people.push(person);
   }
-
-  // Si faltan actores, se completa con los populares de TMDB.
-  // Los directores mantienen exclusivamente el orden de su lista.
 
   if (department === "Acting" && people.length < 20) {
     try {
@@ -641,9 +632,6 @@ async function popularPeople(department, type, env, page) {
     }
   }
 
-  // Los nombres ya están separados por páginas de 20.
-  // No se vuelve a aplicar el desplazamiento de página.
-
   const pagePeople = people.slice(0, 20);
 
   return pagePeople.map(person => {
@@ -667,6 +655,31 @@ async function popularPeople(department, type, env, page) {
       genres: [department]
     };
   });
+}
+
+// TIEMPO DE CACHÉ POR CATÁLOGO.
+function catalogCacheTTL(id) {
+  // Top 10 semanales: 12 horas.
+  if (
+    id === "top-series" ||
+    id === "top-peliculas"
+  ) {
+    return 12 * 60 * 60;
+  }
+
+  // Anime y Crunchyroll: 24 horas.
+  if (
+    id === "anime" ||
+    id === "anime-peliculas" ||
+    id === "mejor-anime" ||
+    id === "crunchyroll" ||
+    id === "crunchyroll-peliculas"
+  ) {
+    return 24 * 60 * 60;
+  }
+
+  // Resto de catálogos: 48 horas.
+  return 48 * 60 * 60;
 }
 
 // CATÁLOGOS, PLATAFORMAS Y FILTROS.
@@ -755,6 +768,10 @@ async function discover(type, id, env, page) {
       "with_watch_providers",
       String(providers[providerKey])
     );
+
+    // Solo títulos incluidos en la suscripción.
+    // Excluye alquiler, compra y otras modalidades.
+    params.set("with_watch_monetization_types", "flatrate");
   }
 
   const data = await tmdb(
@@ -1237,7 +1254,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.1.3",
+        version: "2.1.4",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -1252,7 +1269,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.1.3",
+        version: "2.1.4",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
@@ -1329,6 +1346,26 @@ export default {
       // Cada página normal contiene 20 elementos.
       const page = Math.floor(skip / 20) + 1;
 
+      // Caché independiente por catálogo y página.
+      const ttl = catalogCacheTTL(id);
+      const cache = caches.default;
+
+      const cacheUrl = new URL(
+        `/__nuvio_cache/${type}/${id}/${page}`,
+        url.origin
+      );
+
+      const cacheKey = new Request(cacheUrl.toString(), {
+        method: "GET"
+      });
+
+      // Si existe una copia válida, se devuelve sin consultar TMDB.
+      const cachedResponse = await cache.match(cacheKey);
+
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+
       let metas;
 
       if (id === "top-series" || id === "top-peliculas") {
@@ -1344,14 +1381,19 @@ export default {
         metas = await discover(type, id, env, page);
       }
 
-      return Response.json({
+      const response = Response.json({
         metas: metas.slice(0, id.startsWith("top-") ? 10 : 20)
       }, {
         headers: {
           ...headers,
-          "Cache-Control": "no-store"
+          "Cache-Control": `public, max-age=${ttl}`
         }
       });
+
+      // Guardamos la respuesta durante el tiempo asignado al catálogo.
+      await cache.put(cacheKey, response.clone());
+
+      return response;
     }
 
     const metaMatch = path.match(
