@@ -1,4 +1,3 @@
-
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
@@ -103,6 +102,8 @@ const genreNames = {
   10767: "Talk show"
 };
 
+// Directores destacados: se mantienen los originales
+// y se añaden más nombres al final.
 const DIRECTORES_DESTACADOS = [
   "Christopher Nolan",
   "Steven Spielberg",
@@ -127,9 +128,84 @@ const DIRECTORES_DESTACADOS = [
   "Jordan Peele",
   "Sofia Coppola",
   "David Lynch",
-  "Michael Mann"
+  "Michael Mann",
+
+  "Stanley Kubrick",
+  "Akira Kurosawa",
+  "Alfred Hitchcock",
+  "Sergio Leone",
+  "Billy Wilder",
+  "John Ford",
+  "Orson Welles",
+  "Ingmar Bergman",
+  "Federico Fellini",
+  "Andrei Tarkovsky",
+  "François Truffaut",
+  "Jean-Luc Godard",
+  "David Lean",
+  "Sidney Lumet",
+  "John Carpenter",
+  "Brian De Palma",
+  "Paul Verhoeven",
+  "Terry Gilliam",
+  "Oliver Stone",
+  "Ron Howard",
+  "Spike Lee",
+  "Richard Linklater",
+  "Paul Thomas Anderson",
+  "Sam Mendes",
+  "Danny Boyle",
+  "Guy Ritchie",
+  "Edgar Wright",
+  "Darren Aronofsky",
+  "David Cronenberg",
+  "Lars von Trier",
+  "Park Chan-wook",
+  "Kim Jee-woon",
+  "Hirokazu Kore-eda",
+  "Takashi Miike",
+  "Makoto Shinkai",
+  "Isao Takahata",
+  "Satoshi Kon",
+  "Rian Johnson",
+  "J.J. Abrams",
+  "James Gunn",
+  "Ryan Coogler",
+  "Taika Waititi",
+  "Patty Jenkins",
+  "Kathryn Bigelow",
+  "Chloé Zhao",
+  "Emerald Fennell",
+  "Ava DuVernay",
+  "Wes Craven",
+  "Rob Reiner",
+  "John Woo",
+  "Luc Besson",
+  "Jean-Pierre Jeunet",
+  "Michel Gondry",
+  "Yorgos Lanthimos",
+  "Ruben Östlund",
+  "Joachim Trier",
+  "Todd Phillips",
+  "Baz Luhrmann",
+  "Cameron Crowe",
+  "George Miller",
+  "Zack Snyder",
+  "Matthew Vaughn",
+  "Fede Álvarez",
+  "Neill Blomkamp",
+  "Robert Eggers",
+  "Ari Aster",
+  "Brady Corbet",
+  "Sean Baker",
+  "Richard Donner",
+  "William Friedkin",
+  "Frank Darabont",
+  "Barry Jenkins"
 ];
 
+// Actores destacados: los nombres originales conservan
+// sus posiciones y los nuevos se añaden después.
 const ACTORES_DESTACADOS = [
   "Brad Pitt",
   "Leonardo DiCaprio",
@@ -210,7 +286,210 @@ const ACTORES_DESTACADOS = [
   "Mel Gibson",
   "Bruce Willis",
   "Sylvester Stallone",
-  "Arnold Schwarzenegger"
+  "Arnold Schwarzenegger",
+
+  "James Stewart",
+  "Marlon Brando",
+  "Humphrey Bogart",
+  "Gregory Peck",
+  "Paul Newman",
+  "Robert Redford",
+  "Dustin Hoffman",
+  "Gene Hackman",
+  "Sean Connery",
+  "Michael Caine",
+  "Christopher Lee",
+  "Peter O'Toole",
+  "Anthony Quinn",
+  "Kirk Douglas",
+  "James Dean",
+  "Steve McQueen",
+  "Richard Burton",
+  "Laurence Olivier",
+  "Gary Cooper",
+  "Spencer Tracy",
+  "Christian Slater",
+  "Mark Ruffalo",
+  "Jeremy Renner",
+  "Paul Rudd",
+  "Chris Evans",
+  "Chris Hemsworth",
+  "Chris Pratt",
+  "Mark Wahlberg",
+  "Michael B. Jordan",
+  "Mahershala Ali",
+  "Adam Driver",
+  "Andrew Garfield",
+  "Robert Pattinson",
+  "Daniel Craig",
+  "Ewan McGregor",
+  "Colin Farrell",
+  "Brendan Fraser",
+  "Hugh Grant",
+  "Jim Carrey",
+  "Ben Stiller",
+  "Steve Carell",
+  "Eddie Murphy",
+  "Jamie Foxx",
+  "Forest Whitaker",
+  "Don Cheadle",
+  "Jeffrey Wright",
+  "Paul Dano",
+  "Jesse Plemons",
+  "Barry Keoghan",
+  "Austin Butler",
+  "Jeremy Allen White",
+  "Dev Patel",
+  "Riz Ahmed",
+  "Daniel Kaluuya",
+  "Lakeith Stanfield",
+  "Simu Liu",
+  "Chow Yun-fat",
+  "Takeshi Kitano",
+  "Emily Blunt",
+  "Jessica Chastain",
+  "Amy Adams",
+  "Saoirse Ronan",
+  "Rooney Mara",
+  "Carey Mulligan",
+  "Rachel Weisz",
+  "Emily Watson",
+  "Olivia Colman",
+  "Tilda Swinton",
+  "Rebecca Ferguson",
+  "Alicia Vikander",
+  "Brie Larson",
+  "Lupita Nyong'o",
+  "Viola Davis",
+  "Regina King",
+  "Octavia Spencer",
+  "Angela Bassett",
+  "Jamie Lee Curtis",
+  "Sigourney Weaver",
+  "Jodie Foster",
+  "Demi Moore",
+  "Uma Thurman",
+  "Drew Barrymore",
+  "Cameron Diaz",
+  "Reese Witherspoon",
+  "Kirsten Dunst",
+  "Kristen Stewart",
+  "Natalie Dormer",
+  "Gugu Mbatha-Raw",
+  "Sandra Oh",
+  "Michelle Williams",
+  "Toni Collette",
+  "Monica Bellucci",
+  "Eva Green",
+  "Salma Hayek",
+  "Dakota Johnson",
+  "Rachel McAdams",
+  "Keira Knightley",
+  "Mila Kunis",
+  "Amanda Seyfried",
+  "Elle Fanning",
+  "Dakota Fanning",
+  "Jennifer Connelly",
+  "Marion Cotillard",
+  "Juliette Binoche",
+  "Isabelle Huppert",
+  "Penelope Ann Miller",
+  "Zoe Saldana",
+  "Michelle Pfeiffer",
+  "Glenn Close",
+  "Helen Mirren",
+  "Frances McDormand",
+  "Jessica Lange",
+  "Diane Keaton",
+  "Sharon Stone",
+  "Meg Ryan",
+  "Halle Berry",
+  "Thandiwe Newton",
+  "Zazie Beetz",
+  "Anya Chalotra",
+  "Jenna Ortega",
+  "Sydney Sweeney",
+  "Rachel Zegler",
+  "Mia Goth",
+  "Cailee Spaeny",
+  "Greta Lee",
+  "Stephanie Hsu",
+  "Hong Chau",
+  "Ayo Edebiri",
+  "Kerry Washington",
+  "Taraji P. Henson",
+  "Maggie Smith",
+  "Judi Dench",
+  "Vanessa Redgrave",
+  "Catherine Deneuve",
+  "Charlotte Rampling",
+  "Bette Davis",
+  "Audrey Hepburn",
+  "Marilyn Monroe",
+  "Vivien Leigh",
+  "Grace Kelly",
+  "Rita Moreno",
+  "Rami Malek",
+  "Jared Leto",
+  "Jesse Eisenberg",
+  "Miles Teller",
+  "Taron Egerton",
+  "Nicholas Hoult",
+  "Aaron Taylor-Johnson",
+  "Charlie Hunnam",
+  "Kit Harington",
+  "Richard Madden",
+  "Tom Hiddleston",
+  "Bobby Cannavale",
+  "Giancarlo Esposito",
+  "Ben Kingsley",
+  "John Malkovich",
+  "Tim Roth",
+  "Steve Buscemi",
+  "John Travolta",
+  "Patrick Stewart",
+  "Ian McKellen",
+  "Michael Douglas",
+  "Kevin Costner",
+  "Kevin Bacon",
+  "Dennis Quaid",
+  "Woody Harrelson",
+  "Sam Neill",
+  "Liam Neeson",
+  "Pierce Brosnan",
+  "Brendan Gleeson",
+  "Ciarán Hinds",
+  "Stellan Skarsgård",
+  "Alexander Skarsgård",
+  "Bill Skarsgård",
+  "Joel Edgerton",
+  "Guy Pearce",
+  "Eric Bana",
+  "Russell Tovey",
+  "J.K. Simmons",
+  "Bryan Cranston",
+  "Aaron Paul",
+  "Bob Odenkirk",
+  "Jason Momoa",
+  "Dave Bautista",
+  "Vin Diesel",
+  "Dwayne Johnson",
+  "Michael Cera",
+  "Donald Glover",
+  "LaKeith Stanfield",
+  "Steven Yeun",
+  "John Cho",
+  "Daniel Dae Kim",
+  "Ken Watanabe",
+  "Ryo Yoshizawa",
+  "Mackenyu",
+  "Tony Jaa",
+  "Iko Uwais",
+  "Shah Rukh Khan",
+  "Irrfan Khan",
+  "Aamir Khan",
+  "Dev Anand",
+  "Anupam Kher"
 ];
 
 // TMDB con registro detallado de errores.
@@ -324,152 +603,151 @@ async function checkDirector(person, env) {
   };
 }
 
-// Catálogo ampliado de actores y directores.
-// Orden global por popularidad de TMDB.
-// Devuelve 20 personas por página.
+// Catálogo de actores y directores con paginación real.
 async function popularPeople(department, type, env, page) {
-  const targetCount = page * 20;
   const people = [];
   const usedIds = new Set();
 
-  // Buscamos progresivamente en TMDB.
-  // Las páginas de TMDB ya están ordenadas por popularidad.
-  const maxSourcePages = Math.min(
-    500,
-    Math.max(25, page * 25)
-  );
+  if (department === "Acting") {
 
-  for (
-    let startPage = 1;
-    startPage <= maxSourcePages && people.length < targetCount;
-    startPage += 5
-  ) {
-    const endPage = Math.min(
-      startPage + 4,
-      maxSourcePages
+    const actorStart = (page - 1) * 20;
+    const actorEnd = actorStart + 20;
+
+    const actorBatch = ACTORES_DESTACADOS.slice(
+      actorStart,
+      actorEnd
     );
 
-    const pageRequests = [];
+    const featuredResults = await Promise.all(
+      actorBatch.map(name =>
+        searchDirector(name, env).catch(error => {
+          console.error(
+            "Error buscando actor " + name,
+            error
+          );
+          return null;
+        })
+      )
+    );
 
-    for (
-      let sourcePage = startPage;
-      sourcePage <= endPage;
-      sourcePage++
-    ) {
-      pageRequests.push(
-        tmdb(`/person/popular?page=${sourcePage}`, env)
-          .catch(error => {
-            console.error(
-              "Error consultando personas TMDB página " +
-              sourcePage,
-              error
-            );
+    for (const person of featuredResults) {
+      if (!person || usedIds.has(person.id)) continue;
 
-            return { results: [] };
-          })
-      );
+      usedIds.add(person.id);
+      people.push(person);
     }
 
-    const pageResults = await Promise.all(pageRequests);
+    if (people.length < 20) {
+      try {
+        const data = await tmdb(
+          `/person/popular?page=${page}`,
+          env
+        );
 
+        for (const person of data.results || []) {
+          if (
+            person.known_for_department !== "Acting" ||
+            !person.profile_path ||
+            usedIds.has(person.id)
+          ) {
+            continue;
+          }
+
+          usedIds.add(person.id);
+          people.push(person);
+
+          if (people.length >= 20) break;
+        }
+      } catch (error) {
+        console.error(
+          "Error completando actores populares",
+          error
+        );
+      }
+    }
+
+  } else {
     const candidates = [];
 
-    for (const data of pageResults) {
-      for (const person of data.results || []) {
-        if (
-          !person.profile_path ||
-          usedIds.has(person.id)
-        ) {
-          continue;
-        }
+    for (
+      let i = 0;
+      i < DIRECTORES_DESTACADOS.length;
+      i += 8
+    ) {
+      const batch = DIRECTORES_DESTACADOS.slice(i, i + 8);
 
-        // Para actores solo aceptamos personas clasificadas
-        // por TMDB dentro del departamento Acting.
-        if (
-          department === "Acting" &&
-          person.known_for_department !== "Acting"
-        ) {
-          continue;
-        }
+      const results = await Promise.all(
+        batch.map(name =>
+          searchDirector(name, env).catch(error => {
+            console.error(
+              "Error buscando director " + name,
+              error
+            );
+            return null;
+          })
+        )
+      );
 
-        usedIds.add(person.id);
-        candidates.push(person);
-      }
+      candidates.push(...results.filter(Boolean));
     }
 
-    if (department === "Acting") {
-      people.push(...candidates);
+    const uniqueCandidates = [
+      ...new Map(
+        candidates.map(person => [person.id, person])
+      ).values()
+    ];
 
-    } else {
-      // Para directores no exigimos que TMDB los clasifique
-      // como Directing: comprobamos sus créditos reales.
-      for (let i = 0; i < candidates.length; i += 8) {
-        const batch = candidates.slice(i, i + 8);
+    for (let i = 0; i < uniqueCandidates.length; i += 8) {
+      const batch = uniqueCandidates.slice(i, i + 8);
 
-        const verified = await Promise.all(
-          batch.map(person =>
-            checkDirector(person, env).catch(error => {
-              console.error(
-                "Error comprobando director " + person.name,
-                error
-              );
+      const results = await Promise.all(
+        batch.map(person =>
+          checkDirector(person, env).catch(error => {
+            console.error(
+              "Error comprobando director " + person.name,
+              error
+            );
+            return null;
+          })
+        )
+      );
 
-              return null;
-            })
-          )
-        );
-
-        people.push(
-          ...verified.filter(Boolean)
-        );
-
-        if (people.length >= targetCount) {
-          break;
-        }
-      }
+      people.push(...results.filter(Boolean));
     }
+
+    people.sort(
+      (a, b) => (b.popularity || 0) - (a.popularity || 0)
+    );
   }
 
-  // Ordenamos todos los resultados recopilados:
-  // los más populares aparecen siempre primero.
-  people.sort((a, b) => {
-    const popularityDifference =
-      (b.popularity || 0) - (a.popularity || 0);
+  // Los actores ya vienen divididos en grupos de 20
+  // desde ACTORES_DESTACADOS. No se vuelven a paginar.
+  // Los directores sí se ordenan y se dividen aquí.
+  const pagePeople = department === "Acting"
+    ? people.slice(0, 20)
+    : people.slice((page - 1) * 20, page * 20);
 
-    if (popularityDifference !== 0) {
-      return popularityDifference;
-    }
+  return pagePeople.map(person => {
+    const knownFor = (person.known_for || [])
+      .slice(0, 3)
+      .map(item => item.title || item.name)
+      .filter(Boolean);
 
-    return String(a.name || "").localeCompare(
-      String(b.name || "")
-    );
+    const description = knownFor.length
+      ? `Popularidad: ${Math.round(person.popularity || 0)}. Conocido por: ${knownFor.join(", ")}`
+      : `Popularidad: ${Math.round(person.popularity || 0)}.`;
+
+    return {
+      id: `person:${person.id}`,
+      type,
+      name: person.name,
+      poster: image(person.profile_path),
+      background: null,
+      posterShape: "poster",
+      description,
+      genres: [department]
+    };
   });
-
-  // Entregamos exclusivamente los 20 resultados
-  // correspondientes a la página solicitada.
-  return people
-    .slice((page - 1) * 20, page * 20)
-    .map(person => {
-      const knownFor = (person.known_for || [])
-        .slice(0, 3)
-        .map(item => item.title || item.name)
-        .filter(Boolean);
-
-      const description = knownFor.length
-        ? `Popularidad: ${Math.round(person.popularity || 0)}. Conocido por: ${knownFor.join(", ")}`
-        : `Popularidad: ${Math.round(person.popularity || 0)}.`;
-
-      return {
-        id: `person:${person.id}`,
-        type,
-        name: person.name,
-        poster: image(person.profile_path),
-        background: null,
-        posterShape: "poster",
-        description,
-        genres: [department]
-      };
-    });
 }
 
 // CATÁLOGOS, PLATAFORMAS Y FILTROS.
