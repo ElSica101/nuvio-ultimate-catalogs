@@ -1673,9 +1673,20 @@ export default {
         method: "GET"
       });
 
-      // Si existe una copia válida, se devuelve indicando HIT.
-      const cachedResponse = await cache.match(cacheKey);
+      // Consultamos la caché.
+      // Si falla, seguimos con TMDB para no interrumpir el catálogo.
+      let cachedResponse = null;
 
+      try {
+        cachedResponse = await cache.match(cacheKey);
+      } catch (error) {
+        console.error(
+          "Error consultando la caché del catálogo " + id,
+          error
+        );
+      }
+
+      // Si existe una copia válida, se devuelve indicando HIT.
       if (cachedResponse) {
         const hitHeaders = new Headers(cachedResponse.headers);
 
@@ -1716,8 +1727,16 @@ export default {
         }
       });
 
-      // Guardamos la respuesta limpia durante el tiempo asignado.
-      await cache.put(cacheKey, response.clone());
+      // Guardamos la respuesta limpia.
+      // Si el almacenamiento falla, el catálogo sigue respondiendo.
+      try {
+        await cache.put(cacheKey, response.clone());
+      } catch (error) {
+        console.error(
+          "Error guardando la caché del catálogo " + id,
+          error
+        );
+      }
 
       // La petición actual se identifica como MISS.
       const missHeaders = new Headers(response.headers);
