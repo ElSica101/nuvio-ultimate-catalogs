@@ -325,21 +325,16 @@ async function checkDirector(person, env) {
 }
 
 // Catálogo de actores y directores.
-// Los actores se consultan en grupos pequeños para respetar
-// el límite de subpeticiones de Cloudflare.
 async function popularPeople(department, type, env, page) {
-  const start = (page - 1) * 20;
-  const end = start + 20;
-
   const people = [];
   const usedIds = new Set();
 
   if (department === "Acting") {
 
-    // Solo se buscan 8 actores destacados por página.
-    // Así no se lanzan 80 búsquedas en una sola ejecución.
-    const actorStart = (page - 1) * 8;
-    const actorEnd = actorStart + 8;
+    // Busca 20 actores destacados por página.
+    const actorStart = (page - 1) * 20;
+    const actorEnd = actorStart + 20;
+
     const actorBatch = ACTORES_DESTACADOS.slice(
       actorStart,
       actorEnd
@@ -365,8 +360,7 @@ async function popularPeople(department, type, env, page) {
       people.push(person);
     }
 
-    // Una sola página de actores populares para completar
-    // el catálogo hasta 20 resultados.
+    // Solo completa con TMDB si faltan actores destacados.
     if (people.length < 20 && page <= 10) {
       try {
         const data = await tmdb(
@@ -649,7 +643,6 @@ async function getRankingCandidates(
 }
 
 // Top 10: primero títulos recientes y conocidos.
-// Si faltan resultados, amplía los criterios progresivamente.
 async function weekly(type, env, origin) {
   const today = new Date().toISOString().slice(0, 10);
   const levels = rankingLevels(type);
@@ -694,8 +687,7 @@ async function weekly(type, env, origin) {
     }
   }
 
-  // Último recurso: completar con los títulos disponibles
-  // en España, ya estrenados y con póster, sin duplicados.
+  // Último recurso: completar con títulos disponibles en España.
   if (selected.length < 10) {
     for (let page = 1; page <= 5; page++) {
       if (selected.length >= 10) break;
@@ -1040,17 +1032,22 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.1.0",
+        version: "2.1.1",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
-      }, { headers });
+      }, {
+        headers: {
+          ...headers,
+          "Cache-Control": "no-store"
+        }
+      });
     }
 
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.1.0",
+        version: "2.1.1",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
@@ -1068,7 +1065,12 @@ export default {
               : {}
           )
         }))
-      }, { headers });
+      }, {
+        headers: {
+          ...headers,
+          "Cache-Control": "no-store"
+        }
+      });
     }
 
     if (!env.TMDB_API_KEY) {
