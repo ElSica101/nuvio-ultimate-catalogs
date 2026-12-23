@@ -572,197 +572,78 @@ async function searchDirector(name, env) {
   ) || null;
 }
 
-async function checkDirector(person, env) {
-  const data = await tmdb(
-    `/person/${person.id}?append_to_response=movie_credits,tv_credits`,
-    env
-  );
-
-  const movieCredits = data.movie_credits?.crew || [];
-  const tvCredits = data.tv_credits?.crew || [];
-
-  const directingCredits = [
-    ...movieCredits,
-    ...tvCredits
-  ].filter(item =>
-    item.department === "Directing" &&
-    item.job === "Director"
-  );
-
-  if (directingCredits.length < 2) {
-    return null;
-  }
-
-  return {
-    ...person,
-    directingCount: directingCredits.length
-  };
-}
-
 // CATÁLOGO DE ACTORES Y DIRECTORES.
 async function popularPeople(department, type, env, page) {
   const people = [];
   const usedIds = new Set();
 
-  if (department === "Acting") {
+  const start = (page - 1) * 20;
+  const batchNames = department === "Acting"
+    ? ACTORES_DESTACADOS.slice(start, start + 20)
+    : DIRECTORES_DESTACADOS.slice(start, start + 20);
 
-    // ACTORES:
-    // Se conserva el orden original de ACTORES_DESTACADOS.
-    // Se muestran 20 por página.
+  // ACTORES Y DIRECTORES:
+  // Se respeta el orden de prioridad de sus respectivas listas.
+  // Se buscan únicamente los 20 nombres correspondientes a la página.
+  // Así evitamos superar el límite de subrequests de Cloudflare.
 
-    const actorStart = (page - 1) * 20;
-    const actorEnd = actorStart + 20;
-
-    const actorBatch = ACTORES_DESTACADOS.slice(
-      actorStart,
-      actorEnd
-    );
-
-    const featuredResults = await Promise.all(
-      actorBatch.map(name =>
-        searchDirector(name, env).catch(error => {
-          console.error(
-            "Error buscando actor " + name,
-            error
-          );
-          return null;
-        })
-      )
-    );
-
-    for (const person of featuredResults) {
-      if (!person || usedIds.has(person.id)) continue;
-
-      usedIds.add(person.id);
-      people.push(person);
-    }
-
-    // Si faltan actores, se completa con los populares de TMDB.
-    if (people.length < 20) {
-      try {
-        const data = await tmdb(
-          `/person/popular?page=${page}`,
-          env
-        );
-
-        for (const person of data.results || []) {
-          if (
-            person.known_for_department !== "Acting" ||
-            !person.profile_path ||
-            usedIds.has(person.id)
-          ) {
-            continue;
-          }
-
-          usedIds.add(person.id);
-          people.push(person);
-
-          if (people.length >= 20) break;
-        }
-      } catch (error) {
+  const featuredResults = await Promise.all(
+    batchNames.map(name =>
+      searchDirector(name, env).catch(error => {
         console.error(
-          "Error completando actores populares",
+          "Error buscando " +
+          (department === "Acting" ? "actor " : "director ") +
+          name,
           error
         );
-      }
-    }
+        return null;
+      })
+    )
+  );
 
-  } else {
+  for (const person of featuredResults) {
+    if (!person || usedIds.has(person.id)) continue;
 
-    // DIRECTORES:
-    // Se buscan todos los nombres de DIRECTORES_DESTACADOS.
-    // No se depende de known_for_department, porque TMDB
-    // clasifica a algunos grandes directores en otras profesiones.
-    //
-    // Primero se reúnen los candidatos y se ordenan por
-    // popularidad global de TMDB.
-    //
-    // Después se comprueban sus créditos de dirección
-    // siguiendo ese orden. Así se evita consultar todos
-    // los créditos si ya tenemos suficientes resultados.
-    //
-    // Se mantiene la lista original y se muestran 20 por página.
+    usedIds.add(person.id);
+    people.push(person);
+  }
 
-    const targetCount = page * 20;
-    const candidates = [];
-    const candidateIds = new Set();
+  // Si faltan actores, se completa con los populares de TMDB.
+  // Los directores mantienen exclusivamente el orden de su lista.
 
-    // Buscar los directores en grupos para evitar
-    // lanzar todas las peticiones a la vez.
-
-    for (
-      let i = 0;
-      i < DIRECTORES_DESTACADOS.length;
-      i += 8
-    ) {
-      const batch = DIRECTORES_DESTACADOS.slice(i, i + 8);
-
-      const results = await Promise.all(
-        batch.map(name =>
-          searchDirector(name, env).catch(error => {
-            console.error(
-              "Error buscando director " + name,
-              error
-            );
-            return null;
-          })
-        )
+  if (department === "Acting" && people.length < 20) {
+    try {
+      const data = await tmdb(
+        `/person/popular?page=${page}`,
+        env
       );
 
-      for (const person of results) {
-        if (!person || candidateIds.has(person.id)) continue;
-
-        candidateIds.add(person.id);
-        candidates.push(person);
-      }
-    }
-
-    // Ordenar todos los candidatos por popularidad TMDB.
-    candidates.sort((a, b) =>
-      (b.popularity || 0) - (a.popularity || 0)
-    );
-
-    // Validar los créditos por grupos, respetando el orden.
-    // Los candidatos de los siguientes grupos siempre tienen
-    // una popularidad igual o inferior a los anteriores.
-
-    for (
-      let i = 0;
-      i < candidates.length && people.length < targetCount;
-      i += 8
-    ) {
-      const batch = candidates.slice(i, i + 8);
-
-      const checkedResults = await Promise.all(
-        batch.map(person =>
-          checkDirector(person, env).catch(error => {
-            console.error(
-              "Error comprobando director " + person.name,
-              error
-            );
-            return null;
-          })
-        )
-      );
-
-      // Promise.all conserva el orden original del grupo.
-      for (const person of checkedResults) {
-        if (!person || usedIds.has(person.id)) continue;
+      for (const person of data.results || []) {
+        if (
+          person.known_for_department !== "Acting" ||
+          !person.profile_path ||
+          usedIds.has(person.id)
+        ) {
+          continue;
+        }
 
         usedIds.add(person.id);
         people.push(person);
 
-        if (people.length >= targetCount) break;
+        if (people.length >= 20) break;
       }
+    } catch (error) {
+      console.error(
+        "Error completando actores populares",
+        error
+      );
     }
   }
 
-  // Los actores ya vienen divididos en grupos de 20.
-  // Los directores se dividen después de reunir los populares.
+  // Los nombres ya están separados por páginas de 20.
+  // No se vuelve a aplicar el desplazamiento de página.
 
-  const pagePeople = department === "Acting"
-    ? people.slice(0, 20)
-    : people.slice((page - 1) * 20, page * 20);
+  const pagePeople = people.slice(0, 20);
 
   return pagePeople.map(person => {
     const knownFor = (person.known_for || [])
