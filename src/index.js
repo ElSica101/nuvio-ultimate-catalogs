@@ -1,3 +1,4 @@
+
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
@@ -840,10 +841,8 @@ async function rankedPoster(source, rank) {
 }
 
 // Ficha individual de actor o director.
-// PRUEBA 2.1.2:
-// Añadimos a la propia persona en app_extras.cast,
-// incluyendo su ID TMDB numérico para intentar activar
-// la navegación nativa CastDetail de Nuvio.
+// El fondo utiliza exclusivamente la fotografía de la persona.
+// Si TMDB no tiene fotografía, el fondo será null.
 async function getPersonMeta(type, personId, env) {
   const data = await tmdb(
     `/person/${personId}?append_to_response=combined_credits`,
@@ -901,8 +900,6 @@ async function getPersonMeta(type, personId, env) {
       : "No hay filmografía disponible."
   ].filter(Boolean).join("\n\n");
 
-  const backdrop = credits.find(item => item.backdrop_path);
-
   const personCharacter = department === "Directing"
     ? "Director"
     : "Actor";
@@ -912,9 +909,12 @@ async function getPersonMeta(type, personId, env) {
     type,
     name: data.name,
     poster: image(data.profile_path),
-    background: backdrop
-      ? image(backdrop.backdrop_path, "w1280")
-      : null,
+
+    // CAMBIO: fotografía de la propia persona como fondo.
+    // Nunca se utiliza el fondo de una película o serie.
+    // Si no hay fotografía, devuelve null.
+    background: image(data.profile_path, "w1280"),
+
     posterShape: "poster",
     description,
     releaseInfo: data.birthday
@@ -922,9 +922,8 @@ async function getPersonMeta(type, personId, env) {
       : "",
     genres: [department].filter(Boolean),
 
-    // NUEVO: identificador TMDB de la propia persona.
-    // Nuvio podrá intentar utilizarlo al pulsar su tarjeta
-    // de reparto y abrir la pantalla nativa CastDetail.
+    // Identificador TMDB de la propia persona.
+    // Se conserva la navegación nativa CastDetail de Nuvio.
     app_extras: {
       cast: [
         {
