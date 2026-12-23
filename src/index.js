@@ -324,124 +324,129 @@ async function checkDirector(person, env) {
   };
 }
 
-// Catálogo de actores y directores con paginación real.
+// Catálogo ampliado de actores y directores.
+// Orden global por popularidad de TMDB.
+// Devuelve 20 personas por página.
 async function popularPeople(department, type, env, page) {
+  const targetCount = page * 20;
   const people = [];
   const usedIds = new Set();
 
-  if (department === "Acting") {
+  // Buscamos progresivamente en TMDB.
+  // Las páginas de TMDB ya están ordenadas por popularidad.
+  const maxSourcePages = Math.min(
+    500,
+    Math.max(25, page * 25)
+  );
 
-    const actorStart = (page - 1) * 20;
-    const actorEnd = actorStart + 20;
-
-    const actorBatch = ACTORES_DESTACADOS.slice(
-      actorStart,
-      actorEnd
+  for (
+    let startPage = 1;
+    startPage <= maxSourcePages && people.length < targetCount;
+    startPage += 5
+  ) {
+    const endPage = Math.min(
+      startPage + 4,
+      maxSourcePages
     );
 
-    const featuredResults = await Promise.all(
-      actorBatch.map(name =>
-        searchDirector(name, env).catch(error => {
-          console.error(
-            "Error buscando actor " + name,
-            error
-          );
-          return null;
-        })
-      )
-    );
+    const pageRequests = [];
 
-    for (const person of featuredResults) {
-      if (!person || usedIds.has(person.id)) continue;
+    for (
+      let sourcePage = startPage;
+      sourcePage <= endPage;
+      sourcePage++
+    ) {
+      pageRequests.push(
+        tmdb(`/person/popular?page=${sourcePage}`, env)
+          .catch(error => {
+            console.error(
+              "Error consultando personas TMDB página " +
+              sourcePage,
+              error
+            );
 
-      usedIds.add(person.id);
-      people.push(person);
+            return { results: [] };
+          })
+      );
     }
 
-    if (people.length < 20) {
-      try {
-        const data = await tmdb(
-          `/person/popular?page=${page}`,
-          env
-        );
+    const pageResults = await Promise.all(pageRequests);
 
-        for (const person of data.results || []) {
-          if (
-            person.known_for_department !== "Acting" ||
-            !person.profile_path ||
-            usedIds.has(person.id)
-          ) {
-            continue;
-          }
+    const candidates = [];
 
-          usedIds.add(person.id);
-          people.push(person);
-
-          if (people.length >= 20) break;
+    for (const data of pageResults) {
+      for (const person of data.results || []) {
+        if (
+          !person.profile_path ||
+          usedIds.has(person.id)
+        ) {
+          continue;
         }
-      } catch (error) {
-        console.error(
-          "Error completando actores populares",
-          error
-        );
+
+        // Para actores solo aceptamos personas clasificadas
+        // por TMDB dentro del departamento Acting.
+        if (
+          department === "Acting" &&
+          person.known_for_department !== "Acting"
+        ) {
+          continue;
+        }
+
+        usedIds.add(person.id);
+        candidates.push(person);
       }
     }
 
-  } else {
-    const candidates = [];
+    if (department === "Acting") {
+      people.push(...candidates);
 
-    for (
-      let i = 0;
-      i < DIRECTORES_DESTACADOS.length;
-      i += 8
-    ) {
-      const batch = DIRECTORES_DESTACADOS.slice(i, i + 8);
+    } else {
+      // Para directores no exigimos que TMDB los clasifique
+      // como Directing: comprobamos sus créditos reales.
+      for (let i = 0; i < candidates.length; i += 8) {
+        const batch = candidates.slice(i, i + 8);
 
-      const results = await Promise.all(
-        batch.map(name =>
-          searchDirector(name, env).catch(error => {
-            console.error(
-              "Error buscando director " + name,
-              error
-            );
-            return null;
-          })
-        )
-      );
+        const verified = await Promise.all(
+          batch.map(person =>
+            checkDirector(person, env).catch(error => {
+              console.error(
+                "Error comprobando director " + person.name,
+                error
+              );
 
-      candidates.push(...results.filter(Boolean));
+              return null;
+            })
+          )
+        );
+
+        people.push(
+          ...verified.filter(Boolean)
+        );
+
+        if (people.length >= targetCount) {
+          break;
+        }
+      }
     }
-
-    const uniqueCandidates = [
-      ...new Map(
-        candidates.map(person => [person.id, person])
-      ).values()
-    ];
-
-    for (let i = 0; i < uniqueCandidates.length; i += 8) {
-      const batch = uniqueCandidates.slice(i, i + 8);
-
-      const results = await Promise.all(
-        batch.map(person =>
-          checkDirector(person, env).catch(error => {
-            console.error(
-              "Error comprobando director " + person.name,
-              error
-            );
-            return null;
-          })
-        )
-      );
-
-      people.push(...results.filter(Boolean));
-    }
-
-    people.sort(
-      (a, b) => (b.popularity || 0) - (a.popularity || 0)
-    );
   }
 
-  // Cada petición devuelve su propio tramo de 20 personas.
+  // Ordenamos todos los resultados recopilados:
+  // los más populares aparecen siempre primero.
+  people.sort((a, b) => {
+    const popularityDifference =
+      (b.popularity || 0) - (a.popularity || 0);
+
+    if (popularityDifference !== 0) {
+      return popularityDifference;
+    }
+
+    return String(a.name || "").localeCompare(
+      String(b.name || "")
+    );
+  });
+
+  // Entregamos exclusivamente los 20 resultados
+  // correspondientes a la página solicitada.
   return people
     .slice((page - 1) * 20, page * 20)
     .map(person => {
