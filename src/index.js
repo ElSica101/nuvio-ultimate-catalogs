@@ -1203,6 +1203,307 @@ async function getMeta(type, id, env) {
   };
 }
 
+// PÁGINA DE DIAGNÓSTICO DE CACHÉ.
+const diagnosticHTML = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101522">
+  <title>Diagnóstico de caché · Nuvio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: #101522;
+      color: #f3f5fa;
+      font-family: Arial, sans-serif;
+    }
+
+    main {
+      width: 100%;
+      max-width: 620px;
+      margin: 30px auto;
+    }
+
+    h1 {
+      font-size: 25px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #aab4c8;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: #1b2435;
+      border: 1px solid #303d54;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      font-size: 17px;
+      margin: 0 0 12px;
+    }
+
+    .status {
+      display: inline-block;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 17px;
+      background: #344052;
+      margin-bottom: 12px;
+    }
+
+    .hit {
+      background: #164b38;
+      color: #8af0bd;
+    }
+
+    .miss {
+      background: #65431b;
+      color: #ffd18a;
+    }
+
+    .unknown {
+      background: #344052;
+      color: #d6deed;
+    }
+
+    .details {
+      color: #c1cada;
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      border: 0;
+      border-radius: 10px;
+      padding: 15px;
+      background: #3978e8;
+      color: white;
+      font-weight: bold;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 8px 0 18px;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .message {
+      color: #aab4c8;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .success {
+      color: #8af0bd;
+    }
+
+    .warning {
+      color: #ffd18a;
+    }
+
+    .error {
+      color: #ff9292;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .footer {
+      color: #8995aa;
+      font-size: 12px;
+      line-height: 1.6;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Diagnóstico de caché</h1>
+    <p class="subtitle">
+      Nuvio Catálogos Definitivos · Prueba de almacenamiento de HBO Max.
+    </p>
+
+    <button id="checkButton" onclick="checkCache()">
+      Comprobar ahora
+    </button>
+
+    <div class="card">
+      <h2>Primera petición</h2>
+      <div id="status1" class="status unknown">Pendiente</div>
+      <div id="details1" class="details">
+        Esperando la comprobación...
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Segunda petición</h2>
+      <div id="status2" class="status unknown">Pendiente</div>
+      <div id="details2" class="details">
+        Esperando la comprobación...
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Resultado</h2>
+      <div id="result" class="message">
+        La prueba se ejecutará automáticamente al abrir esta página.
+      </div>
+    </div>
+
+    <p class="footer">
+      Esta prueba realiza dos solicitudes consecutivas al catálogo de HBO Max.
+      No borra la caché ni modifica los catálogos. La caché puede ser local
+      al centro de datos de Cloudflare que atienda las peticiones.
+    </p>
+  </main>
+
+  <script>
+    const endpoint = "/catalog/movie/hbo.json";
+
+    function showStatus(number, status, ttl, count) {
+      const element = document.getElementById("status" + number);
+      const details = document.getElementById("details" + number);
+
+      element.textContent = status;
+      element.className = "status " +
+        (status === "HIT" ? "hit" :
+         status === "MISS" ? "miss" : "unknown");
+
+      const hours = Number(ttl) / 3600;
+
+      details.textContent =
+        "Tiempo de caché: " +
+        (Number.isFinite(hours) && hours > 0
+          ? hours + " horas"
+          : "No disponible") +
+        " · Películas recibidas: " + count;
+    }
+
+    async function requestCatalog() {
+      const response = await fetch(endpoint, {
+        method: "GET",
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        throw new Error("El catálogo respondió con HTTP " + response.status);
+      }
+
+      const cacheStatus =
+        response.headers.get("X-Catalog-Cache") || "No disponible";
+
+      const ttl =
+        response.headers.get("X-Catalog-Cache-TTL") || "0";
+
+      const data = await response.json();
+
+      return {
+        status: cacheStatus,
+        ttl: ttl,
+        count: Array.isArray(data.metas) ? data.metas.length : 0
+      };
+    }
+
+    async function checkCache() {
+      const button = document.getElementById("checkButton");
+      const result = document.getElementById("result");
+
+      button.disabled = true;
+      button.textContent = "Comprobando...";
+      result.className = "message";
+      result.textContent = "Realizando las dos peticiones...";
+
+      document.getElementById("status1").textContent = "En curso";
+      document.getElementById("status1").className = "status unknown";
+      document.getElementById("status2").textContent = "En curso";
+      document.getElementById("status2").className = "status unknown";
+
+      document.getElementById("details1").textContent = "";
+      document.getElementById("details2").textContent = "";
+
+      try {
+        const first = await requestCatalog();
+
+        showStatus(
+          1,
+          first.status,
+          first.ttl,
+          first.count
+        );
+
+        const second = await requestCatalog();
+
+        showStatus(
+          2,
+          second.status,
+          second.ttl,
+          second.count
+        );
+
+        if (
+          first.status === "MISS" &&
+          second.status === "HIT"
+        ) {
+          result.className = "message success";
+          result.textContent =
+            "¡Perfecto! La primera petición generó la caché y la segunda " +
+            "reutilizó esa copia. La caché está funcionando.";
+        } else if (
+          first.status === "HIT" &&
+          second.status === "HIT"
+        ) {
+          result.className = "message success";
+          result.textContent =
+            "La caché está funcionando. Ya había una copia guardada antes " +
+            "de empezar la prueba y las dos peticiones la han reutilizado.";
+        } else if (
+          first.status === "MISS" &&
+          second.status === "MISS"
+        ) {
+          result.className = "message warning";
+          result.textContent =
+            "Las dos peticiones aparecen como MISS. No se ha podido " +
+            "confirmar la reutilización de la caché. Puede deberse a la " +
+            "distribución local de Cloudflare o a un problema de almacenamiento.";
+        } else {
+          result.className = "message warning";
+          result.textContent =
+            "Resultado no habitual. Comprueba que las dos peticiones " +
+            "muestran las cabeceras HIT o MISS. No se puede confirmar " +
+            "la caché con este resultado.";
+        }
+
+      } catch (error) {
+        result.className = "message error";
+        result.textContent =
+          "Error durante la comprobación: " +
+          (error.message || String(error));
+      } finally {
+        button.disabled = false;
+        button.textContent = "Comprobar de nuevo";
+      }
+    }
+
+    checkCache();
+  </script>
+</body>
+</html>`;
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -1214,6 +1515,19 @@ export default {
           ...headers,
           "Access-Control-Allow-Methods": "GET, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type"
+        }
+      });
+    }
+
+    // DIAGNÓSTICO VISUAL DE LA CACHÉ.
+    // No necesita consultar TMDB para mostrar la página.
+    if (path === "/diagnostico") {
+      return new Response(diagnosticHTML, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Access-Control-Allow-Origin": "*",
+          "Cache-Control": "no-store"
         }
       });
     }
