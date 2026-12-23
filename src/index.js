@@ -250,9 +250,119 @@ async function popularPeople(department, type, env, page) {
   const usedIds = new Set();
 
   if (department === "Acting") {
-    // Consultamos cinco páginas de TMDB para conseguir
-    // hasta 100 actores, sin repetir perfiles.
-    for (let tmdbPage = 1; tmdbPage <= 5; tmdbPage++) {
+
+    // Actores destacados de Hollywood y cine internacional.
+    const ACTORES_DESTACADOS = [
+      "Brad Pitt",
+      "Leonardo DiCaprio",
+      "Johnny Depp",
+      "Tom Cruise",
+      "Robert Downey Jr.",
+      "Al Pacino",
+      "Robert De Niro",
+      "Anthony Hopkins",
+      "Jack Nicholson",
+      "Clint Eastwood",
+      "Denzel Washington",
+      "Morgan Freeman",
+      "Tom Hanks",
+      "George Clooney",
+      "Christian Bale",
+      "Matt Damon",
+      "Keanu Reeves",
+      "Harrison Ford",
+      "Samuel L. Jackson",
+      "Nicolas Cage",
+      "Joaquin Phoenix",
+      "Russell Crowe",
+      "Will Smith",
+      "Edward Norton",
+      "Benedict Cumberbatch",
+      "Cillian Murphy",
+      "Mads Mikkelsen",
+      "Javier Bardem",
+      "Antonio Banderas",
+      "Penelope Cruz",
+      "Ryan Gosling",
+      "Ryan Reynolds",
+      "Jake Gyllenhaal",
+      "Tom Hardy",
+      "Hugh Jackman",
+      "Michael Fassbender",
+      "Florence Pugh",
+      "Anya Taylor-Joy",
+      "Margot Robbie",
+      "Zendaya",
+      "Timothee Chalamet",
+      "Scarlett Johansson",
+      "Jennifer Lawrence",
+      "Emma Stone",
+      "Natalie Portman",
+      "Anne Hathaway",
+      "Charlize Theron",
+      "Nicole Kidman",
+      "Cate Blanchett",
+      "Meryl Streep",
+      "Angelina Jolie",
+      "Julia Roberts",
+      "Sandra Bullock",
+      "Michelle Yeoh",
+      "Jackie Chan",
+      "Jet Li",
+      "Donnie Yen",
+      "Tony Leung Chiu-wai",
+      "Song Kang-ho",
+      "Hiroyuki Sanada",
+      "Gael Garcia Bernal",
+      "Pedro Pascal",
+      "Oscar Isaac",
+      "Jason Statham",
+      "Idris Elba",
+      "Michael Keaton",
+      "Gary Oldman",
+      "Willem Dafoe",
+      "Jude Law",
+      "Ethan Hawke",
+      "Benicio del Toro",
+      "Christoph Waltz",
+      "Viggo Mortensen",
+      "Sean Penn",
+      "Jeff Bridges",
+      "Kurt Russell",
+      "Mel Gibson",
+      "Bruce Willis",
+      "Sylvester Stallone",
+      "Arnold Schwarzenegger"
+    ];
+
+    // Primero añadimos las estrellas seleccionadas.
+    for (let i = 0; i < ACTORES_DESTACADOS.length; i += 8) {
+      const batch = ACTORES_DESTACADOS.slice(i, i + 8);
+
+      const results = await Promise.all(
+        batch.map(name =>
+          searchDirector(name, env).catch(error => {
+            console.error(
+              "Error buscando actor " + name,
+              error
+            );
+            return null;
+          })
+        )
+      );
+
+      for (const person of results) {
+        if (!person || usedIds.has(person.id)) continue;
+
+        usedIds.add(person.id);
+        people.push(person);
+      }
+    }
+
+    // Después completamos con actores populares de TMDB.
+    for (let tmdbPage = 1; tmdbPage <= 10; tmdbPage++) {
+      if (people.length >= 100) break;
+
       const data = await tmdb(
         `/person/popular?page=${tmdbPage}`,
         env
@@ -269,12 +379,10 @@ async function popularPeople(department, type, env, page) {
 
         usedIds.add(person.id);
         people.push(person);
+
+        if (people.length >= 100) break;
       }
     }
-
-    people.sort(
-      (a, b) => (b.popularity || 0) - (a.popularity || 0)
-    );
 
   } else {
     const candidates = [];
@@ -920,7 +1028,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.0.8",
+        version: "2.0.9",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -930,7 +1038,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.0.8",
+        version: "2.0.9",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
@@ -1000,7 +1108,12 @@ export default {
 
       return Response.json({
         metas: metas.slice(0, id.startsWith("top-") ? 10 : 20)
-      }, { headers });
+      }, {
+        headers: {
+          ...headers,
+          "Cache-Control": "no-store"
+        }
+      });
     }
 
     const metaMatch = path.match(
