@@ -2,8 +2,8 @@ const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
 const catalogos = [
-  ["series","top-series","Top 10 Series en España"],
-  ["movie","top-peliculas","Top 10 Películas en España"],
+  ["series","top-series","Top 10 Series semanales"],
+  ["movie","top-peliculas","Top 10 Películas semanales"],
   ["movie","actores-populares","Actores populares"],
   ["series","directores-populares","Directores populares"],
   ["series","anime","Anime"],
