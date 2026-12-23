@@ -659,7 +659,6 @@ async function popularPeople(department, type, env, page) {
 
 // TIEMPO DE CACHÉ POR CATÁLOGO.
 function catalogCacheTTL(id) {
-  // Top 10 semanales: 12 horas.
   if (
     id === "top-series" ||
     id === "top-peliculas"
@@ -667,7 +666,6 @@ function catalogCacheTTL(id) {
     return 12 * 60 * 60;
   }
 
-  // Anime y Crunchyroll: 24 horas.
   if (
     id === "anime" ||
     id === "anime-peliculas" ||
@@ -678,7 +676,6 @@ function catalogCacheTTL(id) {
     return 24 * 60 * 60;
   }
 
-  // Resto de catálogos: 48 horas.
   return 48 * 60 * 60;
 }
 
@@ -769,8 +766,6 @@ async function discover(type, id, env, page) {
       String(providers[providerKey])
     );
 
-    // Solo títulos incluidos en la suscripción.
-    // Excluye alquiler, compra y otras modalidades.
     params.set("with_watch_monetization_types", "flatrate");
   }
 
@@ -1203,22 +1198,20 @@ async function getMeta(type, id, env) {
   };
 }
 
-// PÁGINA DE DIAGNÓSTICO DE CACHÉ.
+// DIAGNÓSTICO GLOBAL DE LOS 41 CATÁLOGOS.
 const diagnosticHTML = `<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101522">
-  <title>Diagnóstico de caché · Nuvio</title>
+  <title>Diagnóstico global · Nuvio</title>
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      padding: 24px 16px;
+      padding: 20px 14px;
       background: #101522;
       color: #f3f5fa;
       font-family: Arial, sans-serif;
@@ -1226,63 +1219,45 @@ const diagnosticHTML = `<!DOCTYPE html>
 
     main {
       width: 100%;
-      max-width: 620px;
-      margin: 30px auto;
+      max-width: 900px;
+      margin: 18px auto;
     }
 
     h1 {
       font-size: 25px;
-      margin-bottom: 8px;
+      margin: 0 0 8px;
     }
 
     .subtitle {
       color: #aab4c8;
       line-height: 1.5;
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
 
-    .card {
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin: 18px 0;
+    }
+
+    .metric {
       background: #1b2435;
       border: 1px solid #303d54;
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 14px;
+      border-radius: 12px;
+      padding: 13px 8px;
+      text-align: center;
     }
 
-    .card h2 {
-      font-size: 17px;
-      margin: 0 0 12px;
+    .metric strong {
+      display: block;
+      font-size: 25px;
+      margin-bottom: 5px;
     }
 
-    .status {
-      display: inline-block;
-      padding: 8px 13px;
-      border-radius: 8px;
-      font-weight: bold;
-      font-size: 17px;
-      background: #344052;
-      margin-bottom: 12px;
-    }
-
-    .hit {
-      background: #164b38;
-      color: #8af0bd;
-    }
-
-    .miss {
-      background: #65431b;
-      color: #ffd18a;
-    }
-
-    .unknown {
-      background: #344052;
-      color: #d6deed;
-    }
-
-    .details {
-      color: #c1cada;
-      line-height: 1.7;
-      font-size: 14px;
+    .metric span {
+      color: #aab4c8;
+      font-size: 12px;
     }
 
     button {
@@ -1295,32 +1270,107 @@ const diagnosticHTML = `<!DOCTYPE html>
       font-weight: bold;
       font-size: 16px;
       cursor: pointer;
-      margin: 8px 0 18px;
+      margin: 8px 0 15px;
     }
 
     button:disabled {
-      opacity: 0.6;
+      opacity: .6;
       cursor: wait;
     }
 
-    .message {
-      color: #aab4c8;
-      font-size: 14px;
-      line-height: 1.6;
+    .progress {
+      height: 8px;
+      background: #293448;
+      border-radius: 20px;
+      overflow: hidden;
+      margin-bottom: 14px;
     }
 
-    .success {
+    .progressBar {
+      height: 100%;
+      width: 0%;
+      background: #3978e8;
+      transition: width .2s;
+    }
+
+    .groupTitle {
+      color: #aab4c8;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: .7px;
+      text-transform: uppercase;
+      margin: 22px 2px 9px;
+    }
+
+    .item {
+      background: #1b2435;
+      border: 1px solid #303d54;
+      border-radius: 11px;
+      padding: 13px;
+      margin-bottom: 9px;
+    }
+
+    .itemTop {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .name {
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .pill {
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .ok {
+      background: #164b38;
       color: #8af0bd;
     }
 
-    .warning {
+    .bad {
+      background: #642c35;
+      color: #ffaaaa;
+    }
+
+    .warn {
+      background: #65431b;
       color: #ffd18a;
     }
 
-    .error {
-      color: #ff9292;
-      white-space: pre-wrap;
+    .neutral {
+      background: #344052;
+      color: #d6deed;
+    }
+
+    .details {
+      color: #c1cada;
+      font-size: 12px;
+      line-height: 1.7;
       overflow-wrap: anywhere;
+    }
+
+    .details b {
+      color: #f3f5fa;
+      font-weight: normal;
+    }
+
+    .message {
+      background: #1b2435;
+      border: 1px solid #303d54;
+      border-radius: 12px;
+      padding: 15px;
+      line-height: 1.6;
+      font-size: 14px;
+      margin: 15px 0;
     }
 
     .footer {
@@ -1329,177 +1379,356 @@ const diagnosticHTML = `<!DOCTYPE html>
       line-height: 1.6;
       margin-top: 20px;
     }
+
+    @media (max-width: 430px) {
+      .metric strong { font-size: 21px; }
+      .metric span { font-size: 11px; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>Diagnóstico de caché</h1>
+    <h1>Diagnóstico global de Nuvio</h1>
     <p class="subtitle">
-      Nuvio Catálogos Definitivos · Prueba de almacenamiento de HBO Max.
+      Comprobación completa de los 41 catálogos de Nuvio Catálogos Definitivos.
+      Se realizan dos peticiones consecutivas por catálogo para comprobar
+      respuesta, contenido y almacenamiento en caché.
     </p>
 
-    <button id="checkButton" onclick="checkCache()">
-      Comprobar ahora
+    <button id="runButton" onclick="runDiagnostic()">
+      Ejecutar diagnóstico completo
     </button>
 
-    <div class="card">
-      <h2>Primera petición</h2>
-      <div id="status1" class="status unknown">Pendiente</div>
-      <div id="details1" class="details">
-        Esperando la comprobación...
+    <div class="summary">
+      <div class="metric">
+        <strong id="total">41</strong>
+        <span>Catálogos</span>
+      </div>
+      <div class="metric">
+        <strong id="working">—</strong>
+        <span>Funcionan</span>
+      </div>
+      <div class="metric">
+        <strong id="failed">—</strong>
+        <span>Con errores</span>
       </div>
     </div>
 
-    <div class="card">
-      <h2>Segunda petición</h2>
-      <div id="status2" class="status unknown">Pendiente</div>
-      <div id="details2" class="details">
-        Esperando la comprobación...
+    <div class="summary">
+      <div class="metric">
+        <strong id="hits">—</strong>
+        <span>HIT segunda petición</span>
+      </div>
+      <div class="metric">
+        <strong id="misses">—</strong>
+        <span>MISS primera petición</span>
+      </div>
+      <div class="metric">
+        <strong id="titles">—</strong>
+        <span>Títulos recibidos</span>
       </div>
     </div>
 
-    <div class="card">
-      <h2>Resultado</h2>
-      <div id="result" class="message">
-        La prueba se ejecutará automáticamente al abrir esta página.
-      </div>
+    <div class="progress">
+      <div id="progressBar" class="progressBar"></div>
     </div>
+
+    <div id="progressText" class="details">
+      Preparado para comprobar los catálogos.
+    </div>
+
+    <div id="result" class="message">
+      Pulsa el botón para comenzar. Se comprobarán todos los catálogos,
+      incluidos los de películas y series de cada plataforma.
+    </div>
+
+    <div id="catalogResults"></div>
 
     <p class="footer">
-      Esta prueba realiza dos solicitudes consecutivas al catálogo de HBO Max.
-      No borra la caché ni modifica los catálogos. La caché puede ser local
-      al centro de datos de Cloudflare que atienda las peticiones.
+      La prueba consulta las rutas reales de los catálogos. No borra la caché
+      ni modifica los datos. HIT indica que se ha servido una respuesta
+      almacenada; MISS indica que se ha generado una respuesta nueva.
+      Cloudflare puede utilizar centros de datos distintos, por lo que un
+      MISS repetido no demuestra por sí solo un fallo de la API de TMDB.
+      Los tiempos incluyen la respuesta HTTP y la lectura del JSON.
     </p>
   </main>
 
   <script>
-    const endpoint = "/catalog/movie/hbo.json";
+    const catalogs = ${JSON.stringify(catalogos)};
+    const resultsContainer = document.getElementById("catalogResults");
 
-    function showStatus(number, status, ttl, count) {
-      const element = document.getElementById("status" + number);
-      const details = document.getElementById("details" + number);
-
-      element.textContent = status;
-      element.className = "status " +
-        (status === "HIT" ? "hit" :
-         status === "MISS" ? "miss" : "unknown");
-
-      const hours = Number(ttl) / 3600;
-
-      details.textContent =
-        "Tiempo de caché: " +
-        (Number.isFinite(hours) && hours > 0
-          ? hours + " horas"
-          : "No disponible") +
-        " · Películas recibidas: " + count;
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
     }
 
-    async function requestCatalog() {
-      const response = await fetch(endpoint, {
-        method: "GET",
-        cache: "no-store"
-      });
+    function groupName(type, id) {
+      if (id.startsWith("top-")) return "Rankings semanales";
+      if (id.includes("populares")) return "Actores y directores";
+      if (id.includes("anime") || id.includes("crunchyroll")) return "Anime";
+      if (
+        ["netflix", "hbo", "disney", "prime", "apple",
+         "filmin", "movistar", "skyshowtime"].some(key =>
+          id === key || id === key + "-series"
+        )
+      ) return "Plataformas de streaming";
 
-      if (!response.ok) {
-        throw new Error("El catálogo respondió con HTTP " + response.status);
-      }
-
-      const cacheStatus =
-        response.headers.get("X-Catalog-Cache") || "No disponible";
-
-      const ttl =
-        response.headers.get("X-Catalog-Cache-TTL") || "0";
-
-      const data = await response.json();
-
-      return {
-        status: cacheStatus,
-        ttl: ttl,
-        count: Array.isArray(data.metas) ? data.metas.length : 0
-      };
+      return "Catálogos generales";
     }
 
-    async function checkCache() {
-      const button = document.getElementById("checkButton");
-      const result = document.getElementById("result");
+    function endpoint(type, id) {
+      return "/catalog/" + type + "/" + id + ".json";
+    }
 
-      button.disabled = true;
-      button.textContent = "Comprobando...";
-      result.className = "message";
-      result.textContent = "Realizando las dos peticiones...";
+    async function testCatalog(catalog) {
+      const [type, id, name] = catalog;
 
-      document.getElementById("status1").textContent = "En curso";
-      document.getElementById("status1").className = "status unknown";
-      document.getElementById("status2").textContent = "En curso";
-      document.getElementById("status2").className = "status unknown";
+      async function request() {
+        const start = performance.now();
 
-      document.getElementById("details1").textContent = "";
-      document.getElementById("details2").textContent = "";
+        const response = await fetch(endpoint(type, id), {
+          method: "GET",
+          cache: "no-store"
+        });
 
-      try {
-        const first = await requestCatalog();
+        const elapsed = Math.round(performance.now() - start);
 
-        showStatus(
-          1,
-          first.status,
-          first.ttl,
-          first.count
-        );
+        const cache = response.headers.get("X-Catalog-Cache") || "No disponible";
+        const ttl = Number(response.headers.get("X-Catalog-Cache-TTL") || 0);
 
-        const second = await requestCatalog();
+        let data;
 
-        showStatus(
-          2,
-          second.status,
-          second.ttl,
-          second.count
-        );
-
-        if (
-          first.status === "MISS" &&
-          second.status === "HIT"
-        ) {
-          result.className = "message success";
-          result.textContent =
-            "¡Perfecto! La primera petición generó la caché y la segunda " +
-            "reutilizó esa copia. La caché está funcionando.";
-        } else if (
-          first.status === "HIT" &&
-          second.status === "HIT"
-        ) {
-          result.className = "message success";
-          result.textContent =
-            "La caché está funcionando. Ya había una copia guardada antes " +
-            "de empezar la prueba y las dos peticiones la han reutilizado.";
-        } else if (
-          first.status === "MISS" &&
-          second.status === "MISS"
-        ) {
-          result.className = "message warning";
-          result.textContent =
-            "Las dos peticiones aparecen como MISS. No se ha podido " +
-            "confirmar la reutilización de la caché. Puede deberse a la " +
-            "distribución local de Cloudflare o a un problema de almacenamiento.";
-        } else {
-          result.className = "message warning";
-          result.textContent =
-            "Resultado no habitual. Comprueba que las dos peticiones " +
-            "muestran las cabeceras HIT o MISS. No se puede confirmar " +
-            "la caché con este resultado.";
+        try {
+          data = await response.json();
+        } catch {
+          throw new Error(
+            "Respuesta no válida en formato JSON (HTTP " +
+            response.status + ")"
+          );
         }
 
+        if (!response.ok) {
+          throw new Error(
+            "HTTP " + response.status + ": " +
+            (data.error || data.message || "Error del servidor")
+          );
+        }
+
+        if (!Array.isArray(data.metas)) {
+          throw new Error("La respuesta no contiene un array metas");
+        }
+
+        return {
+          status: response.status,
+          cache,
+          ttl,
+          count: data.metas.length,
+          elapsed
+        };
+      }
+
+      try {
+        const first = await request();
+        const second = await request();
+
+        return {
+          type,
+          id,
+          name,
+          ok: true,
+          first,
+          second,
+          count: second.count,
+          cacheOK: second.cache === "HIT",
+          cacheText: first.cache + " → " + second.cache
+        };
       } catch (error) {
-        result.className = "message error";
-        result.textContent =
-          "Error durante la comprobación: " +
-          (error.message || String(error));
-      } finally {
-        button.disabled = false;
-        button.textContent = "Comprobar de nuevo";
+        return {
+          type,
+          id,
+          name,
+          ok: false,
+          error: error.message || String(error)
+        };
       }
     }
 
-    checkCache();
+    function renderResult(item) {
+      const status = item.ok
+        ? '<span class="pill ok">FUNCIONA</span>'
+        : '<span class="pill bad">ERROR</span>';
+
+      let details;
+
+      if (item.ok) {
+        const ttlHours = item.second.ttl
+          ? (item.second.ttl / 3600) + " h"
+          : "No informado";
+
+        const cacheClass = item.cacheOK ? "ok" : "warn";
+
+        details =
+          '<div class="details">' +
+          '<b>HTTP:</b> ' + item.first.status + ' / ' + item.second.status +
+          '<br><b>Títulos:</b> ' + item.count +
+          '<br><b>Caché:</b> <span class="pill ' + cacheClass + '">' +
+          escapeHTML(item.cacheText) + '</span>' +
+          '<br><b>TTL:</b> ' + escapeHTML(ttlHours) +
+          '<br><b>Tiempo:</b> ' + item.first.elapsed + ' ms / ' +
+          item.second.elapsed + ' ms' +
+          '</div>';
+      } else {
+        details =
+          '<div class="details" style="color:#ffaaaa">' +
+          escapeHTML(item.error) +
+          '</div>';
+      }
+
+      return (
+        '<div class="item">' +
+          '<div class="itemTop">' +
+            '<span class="name">' + escapeHTML(item.name) + '</span>' +
+            status +
+          '</div>' +
+          details +
+        '</div>'
+      );
+    }
+
+    function renderAll(results) {
+      const groups = [
+        "Rankings semanales",
+        "Actores y directores",
+        "Anime",
+        "Plataformas de streaming",
+        "Catálogos generales"
+      ];
+
+      let html = "";
+
+      for (const group of groups) {
+        const items = results.filter(item =>
+          groupName(item.type, item.id) === group
+        );
+
+        if (!items.length) continue;
+
+        html += '<div class="groupTitle">' +
+          escapeHTML(group) + ' (' + items.length + ')</div>';
+
+        html += items.map(renderResult).join("");
+      }
+
+      resultsContainer.innerHTML = html;
+    }
+
+    async function runDiagnostic() {
+      const button = document.getElementById("runButton");
+      const resultBox = document.getElementById("result");
+      const progressBar = document.getElementById("progressBar");
+      const progressText = document.getElementById("progressText");
+
+      button.disabled = true;
+      button.textContent = "Diagnóstico en curso...";
+      resultBox.textContent = "Comprobando los 41 catálogos. No cierres esta página.";
+      resultsContainer.innerHTML = "";
+
+      document.getElementById("working").textContent = "0";
+      document.getElementById("failed").textContent = "0";
+      document.getElementById("hits").textContent = "0";
+      document.getElementById("misses").textContent = "0";
+      document.getElementById("titles").textContent = "0";
+
+      const results = [];
+      let completed = 0;
+
+      // Se ejecutan en grupos pequeños para no saturar el Worker ni TMDB.
+      const batchSize = 4;
+
+      for (let i = 0; i < catalogs.length; i += batchSize) {
+        const batch = catalogs.slice(i, i + batchSize);
+
+        const batchResults = await Promise.all(
+          batch.map(catalog => testCatalog(catalog))
+        );
+
+        results.push(...batchResults);
+        completed += batchResults.length;
+
+        const percentage = Math.round(
+          completed / catalogs.length * 100
+        );
+
+        progressBar.style.width = percentage + "%";
+        progressText.textContent =
+          "Comprobados " + completed + " de " +
+          catalogs.length + " catálogos (" + percentage + "%)";
+
+        renderAll(results);
+
+        const working = results.filter(item => item.ok).length;
+        const failed = results.filter(item => !item.ok).length;
+        const hits = results.filter(item =>
+          item.ok && item.second.cache === "HIT"
+        ).length;
+        const misses = results.filter(item =>
+          item.ok && item.first.cache === "MISS"
+        ).length;
+        const titles = results.reduce(
+          (sum, item) => sum + (item.count || 0), 0
+        );
+
+        document.getElementById("working").textContent = working;
+        document.getElementById("failed").textContent = failed;
+        document.getElementById("hits").textContent = hits;
+        document.getElementById("misses").textContent = misses;
+        document.getElementById("titles").textContent = titles;
+      }
+
+      const working = results.filter(item => item.ok).length;
+      const failed = results.filter(item => !item.ok).length;
+      const hits = results.filter(item =>
+        item.ok && item.second.cache === "HIT"
+      ).length;
+      const cacheUnknown = results.filter(item =>
+        item.ok && (
+          item.first.cache === "No disponible" ||
+          item.second.cache === "No disponible"
+        )
+      ).length;
+
+      if (failed === 0 && hits === catalogs.length) {
+        resultBox.innerHTML =
+          '<strong style="color:#8af0bd">Diagnóstico completado: todo correcto.</strong><br>' +
+          'Los 41 catálogos responden y la segunda petición ha devuelto HIT en todos.';
+      } else if (failed === 0) {
+        resultBox.innerHTML =
+          '<strong style="color:#8af0bd">Los 41 catálogos responden correctamente.</strong><br>' +
+          'HIT en segunda petición: ' + hits + ' de ' + catalogs.length + '. ' +
+          'No se ha podido confirmar HIT en ' +
+          (catalogs.length - hits) + ' catálogos. ' +
+          (cacheUnknown ? 'Hay respuestas sin cabeceras de caché.' : '');
+      } else {
+        resultBox.innerHTML =
+          '<strong style="color:#ffaaaa">Se han detectado errores.</strong><br>' +
+          working + ' catálogos funcionan y ' + failed +
+          ' presentan errores. Revisa los detalles de los catálogos marcados en rojo.';
+      }
+
+      button.disabled = false;
+      button.textContent = "Volver a ejecutar diagnóstico";
+    }
+
+    document.getElementById("total").textContent = catalogs.length;
+
+    // Comienza automáticamente al abrir la página.
+    runDiagnostic();
   </script>
 </body>
 </html>`;
@@ -1519,8 +1748,7 @@ export default {
       });
     }
 
-    // DIAGNÓSTICO VISUAL DE LA CACHÉ.
-    // No necesita consultar TMDB para mostrar la página.
+    // DIAGNÓSTICO GLOBAL DE LOS 41 CATÁLOGOS.
     if (path === "/diagnostico") {
       return new Response(diagnosticHTML, {
         status: 200,
@@ -1657,12 +1885,14 @@ export default {
         Number.parseInt(skipValue, 10) || 0
       );
 
-      // Cada página normal contiene 20 elementos.
       const page = Math.floor(skip / 20) + 1;
 
-      // Caché independiente por catálogo y página.
       const ttl = catalogCacheTTL(id);
-      const cache = caches.default;
+
+      // La caché puede no estar disponible; en ese caso se consulta TMDB.
+      const cache = typeof caches !== "undefined"
+        ? caches.default
+        : null;
 
       const cacheUrl = new URL(
         `/__nuvio_cache/${type}/${id}/${page}`,
@@ -1673,20 +1903,19 @@ export default {
         method: "GET"
       });
 
-      // Consultamos la caché.
-      // Si falla, seguimos con TMDB para no interrumpir el catálogo.
       let cachedResponse = null;
 
-      try {
-        cachedResponse = await cache.match(cacheKey);
-      } catch (error) {
-        console.error(
-          "Error consultando la caché del catálogo " + id,
-          error
-        );
+      if (cache) {
+        try {
+          cachedResponse = await cache.match(cacheKey);
+        } catch (error) {
+          console.error(
+            "Error consultando la caché del catálogo " + id,
+            error
+          );
+        }
       }
 
-      // Si existe una copia válida, se devuelve indicando HIT.
       if (cachedResponse) {
         const hitHeaders = new Headers(cachedResponse.headers);
 
@@ -1715,8 +1944,6 @@ export default {
         metas = await discover(type, id, env, page);
       }
 
-      // Creamos la respuesta que se guardará en caché.
-      // No lleva la cabecera HIT/MISS para no guardar un MISS permanente.
       const response = Response.json({
         metas: metas.slice(0, id.startsWith("top-") ? 10 : 20)
       }, {
@@ -1727,18 +1954,17 @@ export default {
         }
       });
 
-      // Guardamos la respuesta limpia.
-      // Si el almacenamiento falla, el catálogo sigue respondiendo.
-      try {
-        await cache.put(cacheKey, response.clone());
-      } catch (error) {
-        console.error(
-          "Error guardando la caché del catálogo " + id,
-          error
-        );
+      if (cache) {
+        try {
+          await cache.put(cacheKey, response.clone());
+        } catch (error) {
+          console.error(
+            "Error guardando la caché del catálogo " + id,
+            error
+          );
+        }
       }
 
-      // La petición actual se identifica como MISS.
       const missHeaders = new Headers(response.headers);
 
       missHeaders.set("X-Catalog-Cache", "MISS");
