@@ -130,6 +130,89 @@ const DIRECTORES_DESTACADOS = [
   "Michael Mann"
 ];
 
+const ACTORES_DESTACADOS = [
+  "Brad Pitt",
+  "Leonardo DiCaprio",
+  "Johnny Depp",
+  "Tom Cruise",
+  "Robert Downey Jr.",
+  "Al Pacino",
+  "Robert De Niro",
+  "Anthony Hopkins",
+  "Jack Nicholson",
+  "Clint Eastwood",
+  "Denzel Washington",
+  "Morgan Freeman",
+  "Tom Hanks",
+  "George Clooney",
+  "Christian Bale",
+  "Matt Damon",
+  "Keanu Reeves",
+  "Harrison Ford",
+  "Samuel L. Jackson",
+  "Nicolas Cage",
+  "Joaquin Phoenix",
+  "Russell Crowe",
+  "Will Smith",
+  "Edward Norton",
+  "Benedict Cumberbatch",
+  "Cillian Murphy",
+  "Mads Mikkelsen",
+  "Javier Bardem",
+  "Antonio Banderas",
+  "Penelope Cruz",
+  "Ryan Gosling",
+  "Ryan Reynolds",
+  "Jake Gyllenhaal",
+  "Tom Hardy",
+  "Hugh Jackman",
+  "Michael Fassbender",
+  "Florence Pugh",
+  "Anya Taylor-Joy",
+  "Margot Robbie",
+  "Zendaya",
+  "Timothee Chalamet",
+  "Scarlett Johansson",
+  "Jennifer Lawrence",
+  "Emma Stone",
+  "Natalie Portman",
+  "Anne Hathaway",
+  "Charlize Theron",
+  "Nicole Kidman",
+  "Cate Blanchett",
+  "Meryl Streep",
+  "Angelina Jolie",
+  "Julia Roberts",
+  "Sandra Bullock",
+  "Michelle Yeoh",
+  "Jackie Chan",
+  "Jet Li",
+  "Donnie Yen",
+  "Tony Leung Chiu-wai",
+  "Song Kang-ho",
+  "Hiroyuki Sanada",
+  "Gael Garcia Bernal",
+  "Pedro Pascal",
+  "Oscar Isaac",
+  "Jason Statham",
+  "Idris Elba",
+  "Michael Keaton",
+  "Gary Oldman",
+  "Willem Dafoe",
+  "Jude Law",
+  "Ethan Hawke",
+  "Benicio del Toro",
+  "Christoph Waltz",
+  "Viggo Mortensen",
+  "Sean Penn",
+  "Jeff Bridges",
+  "Kurt Russell",
+  "Mel Gibson",
+  "Bruce Willis",
+  "Sylvester Stallone",
+  "Arnold Schwarzenegger"
+];
+
 // TMDB con registro detallado de errores.
 async function tmdb(path, env) {
   try {
@@ -242,6 +325,8 @@ async function checkDirector(person, env) {
 }
 
 // Catálogo de actores y directores.
+// Los actores se consultan en grupos pequeños para respetar
+// el límite de subpeticiones de Cloudflare.
 async function popularPeople(department, type, env, page) {
   const start = (page - 1) * 20;
   const end = start + 20;
@@ -251,136 +336,63 @@ async function popularPeople(department, type, env, page) {
 
   if (department === "Acting") {
 
-    // Actores destacados de Hollywood y cine internacional.
-    const ACTORES_DESTACADOS = [
-      "Brad Pitt",
-      "Leonardo DiCaprio",
-      "Johnny Depp",
-      "Tom Cruise",
-      "Robert Downey Jr.",
-      "Al Pacino",
-      "Robert De Niro",
-      "Anthony Hopkins",
-      "Jack Nicholson",
-      "Clint Eastwood",
-      "Denzel Washington",
-      "Morgan Freeman",
-      "Tom Hanks",
-      "George Clooney",
-      "Christian Bale",
-      "Matt Damon",
-      "Keanu Reeves",
-      "Harrison Ford",
-      "Samuel L. Jackson",
-      "Nicolas Cage",
-      "Joaquin Phoenix",
-      "Russell Crowe",
-      "Will Smith",
-      "Edward Norton",
-      "Benedict Cumberbatch",
-      "Cillian Murphy",
-      "Mads Mikkelsen",
-      "Javier Bardem",
-      "Antonio Banderas",
-      "Penelope Cruz",
-      "Ryan Gosling",
-      "Ryan Reynolds",
-      "Jake Gyllenhaal",
-      "Tom Hardy",
-      "Hugh Jackman",
-      "Michael Fassbender",
-      "Florence Pugh",
-      "Anya Taylor-Joy",
-      "Margot Robbie",
-      "Zendaya",
-      "Timothee Chalamet",
-      "Scarlett Johansson",
-      "Jennifer Lawrence",
-      "Emma Stone",
-      "Natalie Portman",
-      "Anne Hathaway",
-      "Charlize Theron",
-      "Nicole Kidman",
-      "Cate Blanchett",
-      "Meryl Streep",
-      "Angelina Jolie",
-      "Julia Roberts",
-      "Sandra Bullock",
-      "Michelle Yeoh",
-      "Jackie Chan",
-      "Jet Li",
-      "Donnie Yen",
-      "Tony Leung Chiu-wai",
-      "Song Kang-ho",
-      "Hiroyuki Sanada",
-      "Gael Garcia Bernal",
-      "Pedro Pascal",
-      "Oscar Isaac",
-      "Jason Statham",
-      "Idris Elba",
-      "Michael Keaton",
-      "Gary Oldman",
-      "Willem Dafoe",
-      "Jude Law",
-      "Ethan Hawke",
-      "Benicio del Toro",
-      "Christoph Waltz",
-      "Viggo Mortensen",
-      "Sean Penn",
-      "Jeff Bridges",
-      "Kurt Russell",
-      "Mel Gibson",
-      "Bruce Willis",
-      "Sylvester Stallone",
-      "Arnold Schwarzenegger"
-    ];
+    // Solo se buscan 8 actores destacados por página.
+    // Así no se lanzan 80 búsquedas en una sola ejecución.
+    const actorStart = (page - 1) * 8;
+    const actorEnd = actorStart + 8;
+    const actorBatch = ACTORES_DESTACADOS.slice(
+      actorStart,
+      actorEnd
+    );
 
-    // Primero añadimos las estrellas seleccionadas.
-    for (let i = 0; i < ACTORES_DESTACADOS.length; i += 8) {
-      const batch = ACTORES_DESTACADOS.slice(i, i + 8);
+    const featuredResults = await Promise.all(
+      actorBatch.map(name =>
+        searchDirector(name, env).catch(error => {
+          console.error(
+            "Error buscando actor " + name,
+            error
+          );
+          return null;
+        })
+      )
+    );
 
-      const results = await Promise.all(
-        batch.map(name =>
-          searchDirector(name, env).catch(error => {
-            console.error(
-              "Error buscando actor " + name,
-              error
-            );
-            return null;
-          })
-        )
-      );
+    // Las estrellas seleccionadas siempre van primero.
+    for (const person of featuredResults) {
+      if (!person || usedIds.has(person.id)) continue;
 
-      for (const person of results) {
-        if (!person || usedIds.has(person.id)) continue;
-
-        usedIds.add(person.id);
-        people.push(person);
-      }
+      usedIds.add(person.id);
+      people.push(person);
     }
 
-    // Después completamos con actores populares de TMDB.
-    for (let tmdbPage = 1; tmdbPage <= 10; tmdbPage++) {
-      if (people.length >= 100) break;
+    // Una sola página de actores populares para completar
+    // el catálogo hasta 20 resultados.
+    if (people.length < 20 && page <= 10) {
+      try {
+        const data = await tmdb(
+          `/person/popular?page=${page}`,
+          env
+        );
 
-      const data = await tmdb(
-        `/person/popular?page=${tmdbPage}`,
-        env
-      );
+        for (const person of data.results || []) {
+          if (
+            person.known_for_department !== "Acting" ||
+            !person.profile_path ||
+            usedIds.has(person.id)
+          ) {
+            continue;
+          }
 
-      for (const person of data.results || []) {
-        if (
-          person.known_for_department !== "Acting" ||
-          !person.profile_path ||
-          usedIds.has(person.id)
-        ) {
-          continue;
+          usedIds.add(person.id);
+          people.push(person);
+
+          if (people.length >= 20) break;
         }
-
-        usedIds.add(person.id);
-        people.push(person);
-
-        if (people.length >= 100) break;
+      } catch (error) {
+        console.error(
+          "Error completando actores populares",
+          error
+        );
       }
     }
 
@@ -438,7 +450,7 @@ async function popularPeople(department, type, env, page) {
     );
   }
 
-  return people.slice(start, end).map(person => {
+  return people.slice(0, 20).map(person => {
     const knownFor = (person.known_for || [])
       .slice(0, 3)
       .map(item => item.title || item.name)
@@ -1028,7 +1040,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.0.9",
+        version: "2.1.0",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -1038,7 +1050,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.0.9",
+        version: "2.1.0",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
