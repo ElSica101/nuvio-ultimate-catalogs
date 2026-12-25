@@ -1,4 +1,3 @@
-
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
@@ -390,20 +389,38 @@ async function popularPeople(department, type, env, page) {
 
 // TIEMPO DE CACHÉ POR CATÁLOGO.
 function catalogCacheTTL(id) {
+  // Rankings semanales: 12 horas.
   if (id === "top-series" || id === "top-peliculas") {
     return 12 * 60 * 60;
   }
 
+  // Plataformas: 6 horas.
+  const platformIds = [
+    "netflix", "netflix-series",
+    "hbo", "hbo-series",
+    "disney", "disney-series",
+    "prime", "prime-series",
+    "apple", "apple-series",
+    "filmin", "filmin-series",
+    "movistar", "movistar-series",
+    "skyshowtime", "skyshowtime-series",
+    "crunchyroll", "crunchyroll-peliculas"
+  ];
+
+  if (platformIds.includes(id)) {
+    return 6 * 60 * 60;
+  }
+
+  // Anime: 24 horas.
   if (
     id === "anime" ||
     id === "anime-peliculas" ||
-    id === "mejor-anime" ||
-    id === "crunchyroll" ||
-    id === "crunchyroll-peliculas"
+    id === "mejor-anime"
   ) {
     return 24 * 60 * 60;
   }
 
+  // Resto de catálogos: 48 horas.
   return 48 * 60 * 60;
 }
 
@@ -1349,7 +1366,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.1.7",
+        version: "2.1.8",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -1364,7 +1381,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.1.7",
+        version: "2.1.8",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
@@ -1439,7 +1456,7 @@ export default {
 
       // VERSIONADO DE CACHÉ:
       // Los Top 10 mantienen su caché independiente.
-      // Las plataformas reciben una caché nueva con el orden por estreno.
+      // Las plataformas reciben una caché nueva con TTL de 6 horas.
       const platformIds = [
         "netflix", "netflix-series",
         "hbo", "hbo-series",
@@ -1457,7 +1474,7 @@ export default {
       if (id === "top-series" || id === "top-peliculas") {
         cacheVersion = "weekly-trending-v1";
       } else if (platformIds.includes(id)) {
-        cacheVersion = "platform-release-date-v1";
+        cacheVersion = "platform-release-date-v2";
       }
 
       const cacheUrl = new URL(
