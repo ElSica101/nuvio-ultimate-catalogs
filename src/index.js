@@ -1,3 +1,4 @@
+
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
@@ -394,7 +395,7 @@ function catalogCacheTTL(id) {
     return 12 * 60 * 60;
   }
 
-  // Plataformas: 6 horas.
+  // Plataformas: 6 horas de caché interna.
   const platformIds = [
     "netflix", "netflix-series",
     "hbo", "hbo-series",
@@ -1366,7 +1367,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.1.8",
+        version: "2.1.9",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -1381,7 +1382,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.1.8",
+        version: "2.1.9",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
@@ -1454,9 +1455,9 @@ export default {
         ? caches.default
         : null;
 
-      // VERSIONADO DE CACHÉ:
+      // VERSIONADO DE CACHÉ.
       // Los Top 10 mantienen su caché independiente.
-      // Las plataformas reciben una caché nueva con TTL de 6 horas.
+      // Las plataformas utilizan una nueva clave de caché.
       const platformIds = [
         "netflix", "netflix-series",
         "hbo", "hbo-series",
@@ -1469,12 +1470,14 @@ export default {
         "crunchyroll", "crunchyroll-peliculas"
       ];
 
+      const isPlatform = platformIds.includes(id);
+
       let cacheVersion = "";
 
       if (id === "top-series" || id === "top-peliculas") {
         cacheVersion = "weekly-trending-v1";
-      } else if (platformIds.includes(id)) {
-        cacheVersion = "platform-release-date-v2";
+      } else if (isPlatform) {
+        cacheVersion = "platform-release-date-v3";
       }
 
       const cacheUrl = new URL(
@@ -1504,6 +1507,12 @@ export default {
         hitHeaders.set("X-Catalog-Cache", "HIT");
         hitHeaders.set("X-Catalog-Cache-TTL", String(ttl));
 
+        // NUVIO recibe 5 minutos en plataformas.
+        // La respuesta almacenada internamente conserva sus 6 horas.
+        if (isPlatform) {
+          hitHeaders.set("Cache-Control", "public, max-age=300");
+        }
+
         return new Response(cachedResponse.body, {
           status: cachedResponse.status,
           statusText: cachedResponse.statusText,
@@ -1523,6 +1532,8 @@ export default {
         metas = await discover(type, id, env, page);
       }
 
+      // Esta respuesta se guarda en la caché interna de Cloudflare.
+      // Para las plataformas mantiene un TTL de 6 horas.
       const response = Response.json({
         metas: metas.slice(0, id.startsWith("top-") ? 10 : 20)
       }, {
@@ -1544,9 +1555,15 @@ export default {
         }
       }
 
+      // La respuesta enviada a Nuvio tiene una duración de 5 minutos
+      // en plataformas, sin reducir el TTL interno de Cloudflare.
       const missHeaders = new Headers(response.headers);
       missHeaders.set("X-Catalog-Cache", "MISS");
       missHeaders.set("X-Catalog-Cache-TTL", String(ttl));
+
+      if (isPlatform) {
+        missHeaders.set("Cache-Control", "public, max-age=300");
+      }
 
       return new Response(response.body, {
         status: response.status,
