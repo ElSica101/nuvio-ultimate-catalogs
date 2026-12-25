@@ -1,3 +1,4 @@
+
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
@@ -813,129 +814,46 @@ function isReleased(item, type, today) {
   return Boolean(date && date <= today);
 }
 
-async function getRankingCandidates(
-  type,
-  env,
-  today,
-  level,
-  page
-) {
-  const media = type === "movie" ? "movie" : "tv";
-
-  const startDate = level.years
-    ? yearsAgo(level.years)
-    : "";
-
-  const dateFilters = type === "movie"
-    ? `&primary_release_date.lte=${today}` +
-      (startDate ? `&primary_release_date.gte=${startDate}` : "")
-    : `&first_air_date.lte=${today}` +
-      (startDate ? `&first_air_date.gte=${startDate}` : "");
-
-  let path =
-    `/discover/${media}?page=${page}` +
-    `&sort_by=popularity.desc` +
-    `&include_adult=false` +
-    `&watch_region=ES` +
-    `&with_watch_monetization_types=flatrate|free|ads|rent|buy` +
-    `&vote_count.gte=${level.votes}` +
-    `&vote_average.gte=${level.rating}` +
-    dateFilters;
-
-  const data = await tmdb(path, env);
-
-  return (data.results || []).filter(item =>
-    item.poster_path &&
-    isReleased(item, type, today) &&
-    (item.vote_count || 0) >= level.votes &&
-    (item.vote_average || 0) >= level.rating
-  );
-}
-
+// TOP 10 SEMANAL REAL BASADO EN TENDENCIAS DE TMDB.
 async function weekly(type, env, origin) {
-  const today = new Date().toISOString().slice(0, 10);
-  const levels = rankingLevels(type);
+  const media = type === "movie" ? "movie" : "tv";
 
   const selected = [];
   const usedIds = new Set();
 
-  for (const level of levels) {
-    if (selected.length >= 10) break;
+  // TMDB devuelve las tendencias semanales ordenadas por relevancia.
+  // Se consultan hasta dos páginas para completar diez títulos con póster.
+  for (let page = 1; page <= 2 && selected.length < 10; page++) {
+    let data;
 
-    for (let page = 1; page <= 3; page++) {
-      if (selected.length >= 10) break;
+    try {
+      data = await tmdb(
+        `/trending/${media}/week?page=${page}`,
+        env
+      );
+    } catch (error) {
+      console.error(
+        "Error consultando tendencias semanales " + media,
+        error
+      );
 
-      let candidates;
-
-      try {
-        candidates = await getRankingCandidates(
-          type,
-          env,
-          today,
-          level,
-          page
-        );
-      } catch (error) {
-        console.error(
-          "Error consultando ranking " + type,
-          error
-        );
-        break;
+      if (page === 1) {
+        throw error;
       }
 
-      for (const item of candidates) {
-        if (selected.length >= 10) break;
-
-        const id = String(item.id);
-
-        if (usedIds.has(id)) continue;
-
-        usedIds.add(id);
-        selected.push(item);
-      }
+      break;
     }
-  }
 
-  if (selected.length < 10) {
-    for (let page = 1; page <= 5; page++) {
+    for (const item of data.results || []) {
       if (selected.length >= 10) break;
+      if (!item.poster_path) continue;
 
-      try {
-        const media = type === "movie" ? "movie" : "tv";
+      const id = String(item.id);
 
-        const dateFilter = type === "movie"
-          ? `&primary_release_date.lte=${today}`
-          : `&first_air_date.lte=${today}`;
+      if (usedIds.has(id)) continue;
 
-        const path =
-          `/discover/${media}?page=${page}` +
-          `&sort_by=popularity.desc` +
-          `&include_adult=false` +
-          `&watch_region=ES` +
-          `&with_watch_monetization_types=flatrate|free|ads|rent|buy` +
-          dateFilter;
-
-        const data = await tmdb(path, env);
-
-        for (const item of data.results || []) {
-          if (selected.length >= 10) break;
-          if (!item.poster_path) continue;
-          if (!isReleased(item, type, today)) continue;
-
-          const id = String(item.id);
-
-          if (usedIds.has(id)) continue;
-
-          usedIds.add(id);
-          selected.push(item);
-        }
-      } catch (error) {
-        console.error(
-          "Error completando ranking " + type,
-          error
-        );
-        break;
-      }
+      usedIds.add(id);
+      selected.push(item);
     }
   }
 
@@ -943,6 +861,7 @@ async function weekly(type, env, origin) {
     .slice(0, 10)
     .map(item => formatMovie(item, type));
 
+  // Conservamos la numeración visual de los pósteres.
   return results.map((item, index) => ({
     ...item,
     poster: item.poster
@@ -1796,7 +1715,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.1.5",
+        version: "2.1.6",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -1811,7 +1730,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.1.5",
+        version: "2.1.6",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
