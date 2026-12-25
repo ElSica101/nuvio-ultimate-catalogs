@@ -1,4 +1,3 @@
-
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
@@ -821,8 +820,6 @@ async function weekly(type, env, origin) {
   const selected = [];
   const usedIds = new Set();
 
-  // TMDB devuelve las tendencias semanales ordenadas por relevancia.
-  // Se consultan hasta dos páginas para completar diez títulos con póster.
   for (let page = 1; page <= 2 && selected.length < 10; page++) {
     let data;
 
@@ -861,7 +858,6 @@ async function weekly(type, env, origin) {
     .slice(0, 10)
     .map(item => formatMovie(item, type));
 
-  // Conservamos la numeración visual de los pósteres.
   return results.map((item, index) => ({
     ...item,
     poster: item.poster
@@ -1567,7 +1563,6 @@ const diagnosticHTML = `<!DOCTYPE html>
       const results = [];
       let completed = 0;
 
-      // Se ejecutan en grupos pequeños para no saturar el Worker ni TMDB.
       const batchSize = 4;
 
       for (let i = 0; i < catalogs.length; i += batchSize) {
@@ -1646,7 +1641,6 @@ const diagnosticHTML = `<!DOCTYPE html>
 
     document.getElementById("total").textContent = catalogs.length;
 
-    // Comienza automáticamente al abrir la página.
     runDiagnostic();
   </script>
 </body>
@@ -1773,11 +1767,6 @@ export default {
       });
     }
 
-    // PAGINACIÓN:
-    // Nuvio envía skip en la ruta:
-    // /catalog/movie/netflix/skip=20.json
-    // También aceptamos skip como parámetro de consulta.
-
     const catalogMatch = path.match(
       /^\/catalog\/(movie|series)\/([^/]+?)(?:\/(.+))?\.json$/
     );
@@ -1808,13 +1797,19 @@ export default {
 
       const ttl = catalogCacheTTL(id);
 
-      // La caché puede no estar disponible; en ese caso se consulta TMDB.
       const cache = typeof caches !== "undefined"
         ? caches.default
         : null;
 
+      // NUEVA VERSIÓN DE CACHÉ SOLO PARA LOS DOS TOP SEMANALES.
+      // Evita recuperar los rankings antiguos almacenados anteriormente.
+      const cacheVersion =
+        id === "top-series" || id === "top-peliculas"
+          ? "weekly-trending-v1"
+          : "";
+
       const cacheUrl = new URL(
-        `/__nuvio_cache/${type}/${id}/${page}`,
+        `/__nuvio_cache/${type}/${id}/${page}${cacheVersion ? "/" + cacheVersion : ""}`,
         url.origin
       );
 
