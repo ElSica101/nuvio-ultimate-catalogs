@@ -1,3 +1,4 @@
+
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
@@ -104,388 +105,136 @@ const genreNames = {
 
 // Directores destacados.
 const DIRECTORES_DESTACADOS = [
-  "Christopher Nolan",
-  "Steven Spielberg",
-  "Quentin Tarantino",
-  "Martin Scorsese",
-  "Denis Villeneuve",
-  "James Cameron",
-  "David Fincher",
-  "Ridley Scott",
-  "Peter Jackson",
-  "Guillermo del Toro",
-  "Wes Anderson",
-  "Bong Joon-ho",
-  "Hayao Miyazaki",
-  "Alfonso Cuarón",
-  "Alejandro González Iñárritu",
-  "Francis Ford Coppola",
-  "George Lucas",
-  "Tim Burton",
-  "Robert Zemeckis",
-  "Greta Gerwig",
-  "Jordan Peele",
-  "Sofia Coppola",
-  "David Lynch",
-  "Michael Mann",
-  "Stanley Kubrick",
-  "Akira Kurosawa",
-  "Alfred Hitchcock",
-  "Sergio Leone",
-  "Billy Wilder",
-  "John Ford",
-  "Orson Welles",
-  "Ingmar Bergman",
-  "Federico Fellini",
-  "Andrei Tarkovsky",
-  "François Truffaut",
-  "Jean-Luc Godard",
-  "David Lean",
-  "Sidney Lumet",
-  "John Carpenter",
-  "Brian De Palma",
-  "Paul Verhoeven",
-  "Terry Gilliam",
-  "Oliver Stone",
-  "Ron Howard",
-  "Spike Lee",
-  "Richard Linklater",
-  "Paul Thomas Anderson",
-  "Sam Mendes",
-  "Danny Boyle",
-  "Guy Ritchie",
-  "Edgar Wright",
-  "Darren Aronofsky",
-  "David Cronenberg",
-  "Lars von Trier",
-  "Park Chan-wook",
-  "Kim Jee-woon",
-  "Hirokazu Kore-eda",
-  "Takashi Miike",
-  "Makoto Shinkai",
-  "Isao Takahata",
-  "Satoshi Kon",
-  "Rian Johnson",
-  "J.J. Abrams",
-  "James Gunn",
-  "Ryan Coogler",
-  "Taika Waititi",
-  "Patty Jenkins",
-  "Kathryn Bigelow",
-  "Chloé Zhao",
-  "Emerald Fennell",
-  "Ava DuVernay",
-  "Wes Craven",
-  "Rob Reiner",
-  "John Woo",
-  "Luc Besson",
-  "Jean-Pierre Jeunet",
-  "Michel Gondry",
-  "Yorgos Lanthimos",
-  "Ruben Östlund",
-  "Joachim Trier",
-  "Todd Phillips",
-  "Baz Luhrmann",
-  "Cameron Crowe",
-  "George Miller",
-  "Zack Snyder",
-  "Matthew Vaughn",
-  "Fede Álvarez",
-  "Neill Blomkamp",
-  "Robert Eggers",
-  "Ari Aster",
-  "Brady Corbet",
-  "Sean Baker",
-  "Richard Donner",
-  "William Friedkin",
-  "Frank Darabont",
-  "Barry Jenkins"
+  "Christopher Nolan", "Steven Spielberg", "Quentin Tarantino",
+  "Martin Scorsese", "Denis Villeneuve", "James Cameron",
+  "David Fincher", "Ridley Scott", "Peter Jackson",
+  "Guillermo del Toro", "Wes Anderson", "Bong Joon-ho",
+  "Hayao Miyazaki", "Alfonso Cuarón", "Alejandro González Iñárritu",
+  "Francis Ford Coppola", "George Lucas", "Tim Burton",
+  "Robert Zemeckis", "Greta Gerwig", "Jordan Peele",
+  "Sofia Coppola", "David Lynch", "Michael Mann",
+  "Stanley Kubrick", "Akira Kurosawa", "Alfred Hitchcock",
+  "Sergio Leone", "Billy Wilder", "John Ford",
+  "Orson Welles", "Ingmar Bergman", "Federico Fellini",
+  "Andrei Tarkovsky", "François Truffaut", "Jean-Luc Godard",
+  "David Lean", "Sidney Lumet", "John Carpenter",
+  "Brian De Palma", "Paul Verhoeven", "Terry Gilliam",
+  "Oliver Stone", "Ron Howard", "Spike Lee",
+  "Richard Linklater", "Paul Thomas Anderson", "Sam Mendes",
+  "Danny Boyle", "Guy Ritchie", "Edgar Wright",
+  "Darren Aronofsky", "David Cronenberg", "Lars von Trier",
+  "Park Chan-wook", "Kim Jee-woon", "Hirokazu Kore-eda",
+  "Takashi Miike", "Makoto Shinkai", "Isao Takahata",
+  "Satoshi Kon", "Rian Johnson", "J.J. Abrams",
+  "James Gunn", "Ryan Coogler", "Taika Waititi",
+  "Patty Jenkins", "Kathryn Bigelow", "Chloé Zhao",
+  "Emerald Fennell", "Ava DuVernay", "Wes Craven",
+  "Rob Reiner", "John Woo", "Luc Besson",
+  "Jean-Pierre Jeunet", "Michel Gondry", "Yorgos Lanthimos",
+  "Ruben Östlund", "Joachim Trier", "Todd Phillips",
+  "Baz Luhrmann", "Cameron Crowe", "George Miller",
+  "Zack Snyder", "Matthew Vaughn", "Fede Álvarez",
+  "Neill Blomkamp", "Robert Eggers", "Ari Aster",
+  "Brady Corbet", "Sean Baker", "Richard Donner",
+  "William Friedkin", "Frank Darabont", "Barry Jenkins"
 ];
 
 // Actores destacados.
 const ACTORES_DESTACADOS = [
-  "Brad Pitt",
-  "Leonardo DiCaprio",
-  "Johnny Depp",
-  "Tom Cruise",
-  "Robert Downey Jr.",
-  "Al Pacino",
-  "Robert De Niro",
-  "Anthony Hopkins",
-  "Jack Nicholson",
-  "Clint Eastwood",
-  "Denzel Washington",
-  "Morgan Freeman",
-  "Tom Hanks",
-  "George Clooney",
-  "Christian Bale",
-  "Matt Damon",
-  "Keanu Reeves",
-  "Harrison Ford",
-  "Samuel L. Jackson",
-  "Nicolas Cage",
-  "Joaquin Phoenix",
-  "Russell Crowe",
-  "Will Smith",
-  "Edward Norton",
-  "Benedict Cumberbatch",
-  "Cillian Murphy",
-  "Mads Mikkelsen",
-  "Javier Bardem",
-  "Antonio Banderas",
-  "Penelope Cruz",
-  "Ryan Gosling",
-  "Ryan Reynolds",
-  "Jake Gyllenhaal",
-  "Tom Hardy",
-  "Hugh Jackman",
-  "Michael Fassbender",
-  "Florence Pugh",
-  "Anya Taylor-Joy",
-  "Margot Robbie",
-  "Zendaya",
-  "Timothee Chalamet",
-  "Scarlett Johansson",
-  "Jennifer Lawrence",
-  "Emma Stone",
-  "Natalie Portman",
-  "Anne Hathaway",
-  "Charlize Theron",
-  "Nicole Kidman",
-  "Cate Blanchett",
-  "Meryl Streep",
-  "Angelina Jolie",
-  "Julia Roberts",
-  "Sandra Bullock",
-  "Michelle Yeoh",
-  "Jackie Chan",
-  "Jet Li",
-  "Donnie Yen",
-  "Tony Leung Chiu-wai",
-  "Song Kang-ho",
-  "Hiroyuki Sanada",
-  "Gael Garcia Bernal",
-  "Pedro Pascal",
-  "Oscar Isaac",
-  "Jason Statham",
-  "Idris Elba",
-  "Michael Keaton",
-  "Gary Oldman",
-  "Willem Dafoe",
-  "Jude Law",
-  "Ethan Hawke",
-  "Benicio del Toro",
-  "Christoph Waltz",
-  "Viggo Mortensen",
-  "Sean Penn",
-  "Jeff Bridges",
-  "Kurt Russell",
-  "Mel Gibson",
-  "Bruce Willis",
-  "Sylvester Stallone",
-  "Arnold Schwarzenegger",
-  "James Stewart",
-  "Marlon Brando",
-  "Humphrey Bogart",
-  "Gregory Peck",
-  "Paul Newman",
-  "Robert Redford",
-  "Dustin Hoffman",
-  "Gene Hackman",
-  "Sean Connery",
-  "Michael Caine",
-  "Christopher Lee",
-  "Peter O'Toole",
-  "Anthony Quinn",
-  "Kirk Douglas",
-  "James Dean",
-  "Steve McQueen",
-  "Richard Burton",
-  "Laurence Olivier",
-  "Gary Cooper",
-  "Spencer Tracy",
-  "Christian Slater",
-  "Mark Ruffalo",
-  "Jeremy Renner",
-  "Paul Rudd",
-  "Chris Evans",
-  "Chris Hemsworth",
-  "Chris Pratt",
-  "Mark Wahlberg",
-  "Michael B. Jordan",
-  "Mahershala Ali",
-  "Adam Driver",
-  "Andrew Garfield",
-  "Robert Pattinson",
-  "Daniel Craig",
-  "Ewan McGregor",
-  "Colin Farrell",
-  "Brendan Fraser",
-  "Hugh Grant",
-  "Jim Carrey",
-  "Ben Stiller",
-  "Steve Carell",
-  "Eddie Murphy",
-  "Jamie Foxx",
-  "Forest Whitaker",
-  "Don Cheadle",
-  "Jeffrey Wright",
-  "Paul Dano",
-  "Jesse Plemons",
-  "Barry Keoghan",
-  "Austin Butler",
-  "Jeremy Allen White",
-  "Dev Patel",
-  "Riz Ahmed",
-  "Daniel Kaluuya",
-  "Lakeith Stanfield",
-  "Simu Liu",
-  "Chow Yun-fat",
-  "Takeshi Kitano",
-  "Emily Blunt",
-  "Jessica Chastain",
-  "Amy Adams",
-  "Saoirse Ronan",
-  "Rooney Mara",
-  "Carey Mulligan",
-  "Rachel Weisz",
-  "Emily Watson",
-  "Olivia Colman",
-  "Tilda Swinton",
-  "Rebecca Ferguson",
-  "Alicia Vikander",
-  "Brie Larson",
-  "Lupita Nyong'o",
-  "Viola Davis",
-  "Regina King",
-  "Octavia Spencer",
-  "Angela Bassett",
-  "Jamie Lee Curtis",
-  "Sigourney Weaver",
-  "Jodie Foster",
-  "Demi Moore",
-  "Uma Thurman",
-  "Drew Barrymore",
-  "Cameron Diaz",
-  "Reese Witherspoon",
-  "Kirsten Dunst",
-  "Kristen Stewart",
-  "Natalie Dormer",
-  "Gugu Mbatha-Raw",
-  "Sandra Oh",
-  "Michelle Williams",
-  "Toni Collette",
-  "Monica Bellucci",
-  "Eva Green",
-  "Salma Hayek",
-  "Dakota Johnson",
-  "Rachel McAdams",
-  "Keira Knightley",
-  "Mila Kunis",
-  "Amanda Seyfried",
-  "Elle Fanning",
-  "Dakota Fanning",
-  "Jennifer Connelly",
-  "Marion Cotillard",
-  "Juliette Binoche",
-  "Isabelle Huppert",
-  "Penelope Ann Miller",
-  "Zoe Saldana",
-  "Michelle Pfeiffer",
-  "Glenn Close",
-  "Helen Mirren",
-  "Frances McDormand",
-  "Jessica Lange",
-  "Diane Keaton",
-  "Sharon Stone",
-  "Meg Ryan",
-  "Halle Berry",
-  "Thandiwe Newton",
-  "Zazie Beetz",
-  "Anya Chalotra",
-  "Jenna Ortega",
-  "Sydney Sweeney",
-  "Rachel Zegler",
-  "Mia Goth",
-  "Cailee Spaeny",
-  "Greta Lee",
-  "Stephanie Hsu",
-  "Hong Chau",
-  "Ayo Edebiri",
-  "Kerry Washington",
-  "Taraji P. Henson",
-  "Maggie Smith",
-  "Judi Dench",
-  "Vanessa Redgrave",
-  "Catherine Deneuve",
-  "Charlotte Rampling",
-  "Bette Davis",
-  "Audrey Hepburn",
-  "Marilyn Monroe",
-  "Vivien Leigh",
-  "Grace Kelly",
-  "Rita Moreno",
-  "Rami Malek",
-  "Jared Leto",
-  "Jesse Eisenberg",
-  "Miles Teller",
-  "Taron Egerton",
-  "Nicholas Hoult",
-  "Aaron Taylor-Johnson",
-  "Charlie Hunnam",
-  "Kit Harington",
-  "Richard Madden",
-  "Tom Hiddleston",
-  "Bobby Cannavale",
-  "Giancarlo Esposito",
-  "Ben Kingsley",
-  "John Malkovich",
-  "Tim Roth",
-  "Steve Buscemi",
-  "John Travolta",
-  "Patrick Stewart",
-  "Ian McKellen",
-  "Michael Douglas",
-  "Kevin Costner",
-  "Kevin Bacon",
-  "Dennis Quaid",
-  "Woody Harrelson",
-  "Sam Neill",
-  "Liam Neeson",
-  "Pierce Brosnan",
-  "Brendan Gleeson",
-  "Ciarán Hinds",
-  "Stellan Skarsgård",
-  "Alexander Skarsgård",
-  "Bill Skarsgård",
-  "Joel Edgerton",
-  "Guy Pearce",
-  "Eric Bana",
-  "Russell Tovey",
-  "J.K. Simmons",
-  "Bryan Cranston",
-  "Aaron Paul",
-  "Bob Odenkirk",
-  "Jason Momoa",
-  "Dave Bautista",
-  "Vin Diesel",
-  "Dwayne Johnson",
-  "Michael Cera",
-  "Donald Glover",
-  "LaKeith Stanfield",
-  "Steven Yeun",
-  "John Cho",
-  "Daniel Dae Kim",
-  "Ken Watanabe",
-  "Ryo Yoshizawa",
-  "Mackenyu",
-  "Tony Jaa",
-  "Iko Uwais",
-  "Shah Rukh Khan",
-  "Irrfan Khan",
-  "Aamir Khan",
-  "Dev Anand",
-  "Anupam Kher"
+  "Brad Pitt", "Leonardo DiCaprio", "Johnny Depp", "Tom Cruise",
+  "Robert Downey Jr.", "Al Pacino", "Robert De Niro",
+  "Anthony Hopkins", "Jack Nicholson", "Clint Eastwood",
+  "Denzel Washington", "Morgan Freeman", "Tom Hanks",
+  "George Clooney", "Christian Bale", "Matt Damon",
+  "Keanu Reeves", "Harrison Ford", "Samuel L. Jackson",
+  "Nicolas Cage", "Joaquin Phoenix", "Russell Crowe",
+  "Will Smith", "Edward Norton", "Benedict Cumberbatch",
+  "Cillian Murphy", "Mads Mikkelsen", "Javier Bardem",
+  "Antonio Banderas", "Penelope Cruz", "Ryan Gosling",
+  "Ryan Reynolds", "Jake Gyllenhaal", "Tom Hardy",
+  "Hugh Jackman", "Michael Fassbender", "Florence Pugh",
+  "Anya Taylor-Joy", "Margot Robbie", "Zendaya",
+  "Timothee Chalamet", "Scarlett Johansson", "Jennifer Lawrence",
+  "Emma Stone", "Natalie Portman", "Anne Hathaway",
+  "Charlize Theron", "Nicole Kidman", "Cate Blanchett",
+  "Meryl Streep", "Angelina Jolie", "Julia Roberts",
+  "Sandra Bullock", "Michelle Yeoh", "Jackie Chan",
+  "Jet Li", "Donnie Yen", "Tony Leung Chiu-wai",
+  "Song Kang-ho", "Hiroyuki Sanada", "Gael Garcia Bernal",
+  "Pedro Pascal", "Oscar Isaac", "Jason Statham",
+  "Idris Elba", "Michael Keaton", "Gary Oldman",
+  "Willem Dafoe", "Jude Law", "Ethan Hawke",
+  "Benicio del Toro", "Christoph Waltz", "Viggo Mortensen",
+  "Sean Penn", "Jeff Bridges", "Kurt Russell",
+  "Mel Gibson", "Bruce Willis", "Sylvester Stallone",
+  "Arnold Schwarzenegger", "James Stewart", "Marlon Brando",
+  "Humphrey Bogart", "Gregory Peck", "Paul Newman",
+  "Robert Redford", "Dustin Hoffman", "Gene Hackman",
+  "Sean Connery", "Michael Caine", "Christopher Lee",
+  "Peter O'Toole", "Anthony Quinn", "Kirk Douglas",
+  "James Dean", "Steve McQueen", "Richard Burton",
+  "Laurence Olivier", "Gary Cooper", "Spencer Tracy",
+  "Christian Slater", "Mark Ruffalo", "Jeremy Renner",
+  "Paul Rudd", "Chris Evans", "Chris Hemsworth",
+  "Chris Pratt", "Mark Wahlberg", "Michael B. Jordan",
+  "Mahershala Ali", "Adam Driver", "Andrew Garfield",
+  "Robert Pattinson", "Daniel Craig", "Ewan McGregor",
+  "Colin Farrell", "Brendan Fraser", "Hugh Grant",
+  "Jim Carrey", "Ben Stiller", "Steve Carell",
+  "Eddie Murphy", "Jamie Foxx", "Forest Whitaker",
+  "Don Cheadle", "Jeffrey Wright", "Paul Dano",
+  "Jesse Plemons", "Barry Keoghan", "Austin Butler",
+  "Jeremy Allen White", "Dev Patel", "Riz Ahmed",
+  "Daniel Kaluuya", "Lakeith Stanfield", "Simu Liu",
+  "Chow Yun-fat", "Takeshi Kitano", "Emily Blunt",
+  "Jessica Chastain", "Amy Adams", "Saoirse Ronan",
+  "Rooney Mara", "Carey Mulligan", "Rachel Weisz",
+  "Emily Watson", "Olivia Colman", "Tilda Swinton",
+  "Rebecca Ferguson", "Alicia Vikander", "Brie Larson",
+  "Lupita Nyong'o", "Viola Davis", "Regina King",
+  "Octavia Spencer", "Angela Bassett", "Jamie Lee Curtis",
+  "Sigourney Weaver", "Jodie Foster", "Demi Moore",
+  "Uma Thurman", "Drew Barrymore", "Cameron Diaz",
+  "Reese Witherspoon", "Kirsten Dunst", "Kristen Stewart",
+  "Natalie Dormer", "Gugu Mbatha-Raw", "Sandra Oh",
+  "Michelle Williams", "Toni Collette", "Monica Bellucci",
+  "Eva Green", "Salma Hayek", "Dakota Johnson",
+  "Rachel McAdams", "Keira Knightley", "Mila Kunis",
+  "Amanda Seyfried", "Elle Fanning", "Dakota Fanning",
+  "Jennifer Connelly", "Marion Cotillard", "Juliette Binoche",
+  "Isabelle Huppert", "Penelope Ann Miller", "Zoe Saldana",
+  "Michelle Pfeiffer", "Glenn Close", "Helen Mirren",
+  "Frances McDormand", "Jessica Lange", "Diane Keaton",
+  "Sharon Stone", "Meg Ryan", "Halle Berry",
+  "Thandiwe Newton", "Zazie Beetz", "Anya Chalotra",
+  "Jenna Ortega", "Sydney Sweeney", "Rachel Zegler",
+  "Mia Goth", "Cailee Spaeny", "Greta Lee",
+  "Stephanie Hsu", "Hong Chau", "Ayo Edebiri",
+  "Kerry Washington", "Taraji P. Henson", "Maggie Smith",
+  "Judi Dench", "Vanessa Redgrave", "Catherine Deneuve",
+  "Charlotte Rampling", "Bette Davis", "Audrey Hepburn",
+  "Marilyn Monroe", "Vivien Leigh", "Grace Kelly",
+  "Rita Moreno", "Rami Malek", "Jared Leto",
+  "Jesse Eisenberg", "Miles Teller", "Taron Egerton",
+  "Nicholas Hoult", "Aaron Taylor-Johnson", "Charlie Hunnam",
+  "Kit Harington", "Richard Madden", "Tom Hiddleston",
+  "Bobby Cannavale", "Giancarlo Esposito", "Ben Kingsley",
+  "John Malkovich", "Tim Roth", "Steve Buscemi",
+  "John Travolta", "Patrick Stewart", "Ian McKellen",
+  "Michael Douglas", "Kevin Costner", "Kevin Bacon",
+  "Dennis Quaid", "Woody Harrelson", "Sam Neill",
+  "Liam Neeson", "Pierce Brosnan", "Brendan Gleeson",
+  "Ciarán Hinds", "Stellan Skarsgård", "Alexander Skarsgård",
+  "Bill Skarsgård", "Joel Edgerton", "Guy Pearce",
+  "Eric Bana", "Russell Tovey", "J.K. Simmons",
+  "Bryan Cranston", "Aaron Paul", "Bob Odenkirk",
+  "Jason Momoa", "Dave Bautista", "Vin Diesel",
+  "Dwayne Johnson", "Michael Cera", "Donald Glover",
+  "LaKeith Stanfield", "Steven Yeun", "John Cho",
+  "Daniel Dae Kim", "Ken Watanabe", "Ryo Yoshizawa",
+  "Mackenyu", "Tony Jaa", "Iko Uwais",
+  "Shah Rukh Khan", "Irrfan Khan", "Aamir Khan",
+  "Dev Anand", "Anupam Kher"
 ];
 
 // TMDB con registro detallado de errores.
@@ -503,23 +252,17 @@ async function tmdb(path, env) {
 
     if (!response.ok) {
       const body = await response.text();
-
       throw new Error(
-        "TMDB HTTP " +
-        response.status +
-        ": " +
-        body.slice(0, 500)
+        "TMDB HTTP " + response.status + ": " + body.slice(0, 500)
       );
     }
 
     return await response.json();
-
   } catch (error) {
     console.error(
       "ERROR REAL TMDB:",
       error.stack || error.message || error
     );
-
     throw error;
   }
 }
@@ -598,43 +341,31 @@ async function popularPeople(department, type, env, page) {
 
   for (const person of featuredResults) {
     if (!person || usedIds.has(person.id)) continue;
-
     usedIds.add(person.id);
     people.push(person);
   }
 
   if (department === "Acting" && people.length < 20) {
     try {
-      const data = await tmdb(
-        `/person/popular?page=${page}`,
-        env
-      );
+      const data = await tmdb(`/person/popular?page=${page}`, env);
 
       for (const person of data.results || []) {
         if (
           person.known_for_department !== "Acting" ||
           !person.profile_path ||
           usedIds.has(person.id)
-        ) {
-          continue;
-        }
+        ) continue;
 
         usedIds.add(person.id);
         people.push(person);
-
         if (people.length >= 20) break;
       }
     } catch (error) {
-      console.error(
-        "Error completando actores populares",
-        error
-      );
+      console.error("Error completando actores populares", error);
     }
   }
 
-  const pagePeople = people.slice(0, 20);
-
-  return pagePeople.map(person => {
+  return people.slice(0, 20).map(person => {
     const knownFor = (person.known_for || [])
       .slice(0, 3)
       .map(item => item.title || item.name)
@@ -659,10 +390,7 @@ async function popularPeople(department, type, env, page) {
 
 // TIEMPO DE CACHÉ POR CATÁLOGO.
 function catalogCacheTTL(id) {
-  if (
-    id === "top-series" ||
-    id === "top-peliculas"
-  ) {
+  if (id === "top-series" || id === "top-peliculas") {
     return 12 * 60 * 60;
   }
 
@@ -767,6 +495,17 @@ async function discover(type, id, env, page) {
     );
 
     params.set("with_watch_monetization_types", "flatrate");
+
+    // PLATAFORMAS: ordenar por fecha de estreno original.
+    // Películas: fecha de estreno en cines.
+    // Series: fecha de primera emisión.
+    // Los títulos más recientes aparecen primero.
+    params.set(
+      "sort_by",
+      isMovie
+        ? "primary_release_date.desc"
+        : "first_air_date.desc"
+    );
   }
 
   const data = await tmdb(
@@ -816,7 +555,6 @@ function isReleased(item, type, today) {
 // TOP 10 SEMANAL REAL BASADO EN TENDENCIAS DE TMDB.
 async function weekly(type, env, origin) {
   const media = type === "movie" ? "movie" : "tv";
-
   const selected = [];
   const usedIds = new Set();
 
@@ -824,20 +562,13 @@ async function weekly(type, env, origin) {
     let data;
 
     try {
-      data = await tmdb(
-        `/trending/${media}/week?page=${page}`,
-        env
-      );
+      data = await tmdb(`/trending/${media}/week?page=${page}`, env);
     } catch (error) {
       console.error(
         "Error consultando tendencias semanales " + media,
         error
       );
-
-      if (page === 1) {
-        throw error;
-      }
-
+      if (page === 1) throw error;
       break;
     }
 
@@ -846,7 +577,6 @@ async function weekly(type, env, origin) {
       if (!item.poster_path) continue;
 
       const id = String(item.id);
-
       if (usedIds.has(id)) continue;
 
       usedIds.add(id);
@@ -873,25 +603,15 @@ async function rankedPoster(source, rank) {
     "https://raw.githubusercontent.com/PolymerElements/font-roboto-local/master/fonts/roboto/Roboto-Bold.ttf";
 
   const isTopThree = number <= 3;
-
   const size = isTopThree ? 165 : 100;
   const color = isTopThree ? "#FFD700" : "#FFFFFF";
-
   const draw = [];
 
   const offsets = [
-    [-4, -4],
-    [0, -4],
-    [4, -4],
-    [-4, 0],
-    [4, 0],
-    [-4, 4],
-    [0, 4],
-    [4, 4],
-    [-2, -2],
-    [2, -2],
-    [-2, 2],
-    [2, 2]
+    [-4, -4], [0, -4], [4, -4],
+    [-4, 0], [4, 0],
+    [-4, 4], [0, 4], [4, 4],
+    [-2, -2], [2, -2], [-2, 2], [2, 2]
   ];
 
   for (const [dx, dy] of offsets) {
@@ -916,22 +636,14 @@ async function rankedPoster(source, rank) {
 
   try {
     const response = await fetch(source, {
-      cf: {
-        image: {
-          format: "webp",
-          draw
-        }
-      }
+      cf: { image: { format: "webp", draw } }
     });
 
     if (!response.ok) {
       const errorBody = await response.text();
-
       const detail =
         "Error generando póster: HTTP " +
-        response.status +
-        " - " +
-        errorBody.slice(0, 1000);
+        response.status + " - " + errorBody.slice(0, 1000);
 
       console.error(detail);
 
@@ -950,10 +662,7 @@ async function rankedPoster(source, rank) {
     outputHeaders.set("Access-Control-Allow-Origin", "*");
     outputHeaders.set("Cache-Control", "public, max-age=300");
 
-    return new Response(response.body, {
-      headers: outputHeaders
-    });
-
+    return new Response(response.body, { headers: outputHeaders });
   } catch (error) {
     const detail =
       "Excepción procesando el póster: " +
@@ -999,19 +708,16 @@ async function getPersonMeta(type, personId, env) {
       (b.popularity || 0) - (a.popularity || 0)
     );
 
-  const filmography = credits
-    .slice(0, 20)
-    .map(item => {
-      const title = item.title || item.name || "Sin título";
-      const date = item.release_date || item.first_air_date || "";
-      const year = date.slice(0, 4);
+  const filmography = credits.slice(0, 20).map(item => {
+    const title = item.title || item.name || "Sin título";
+    const date = item.release_date || item.first_air_date || "";
+    const year = date.slice(0, 4);
+    const role = department === "Directing"
+      ? "Director"
+      : item.character || "Actor";
 
-      const role = department === "Directing"
-        ? "Director"
-        : item.character || "Actor";
-
-      return `${title}${year ? ` (${year})` : ""} — ${role}`;
-    });
+    return `${title}${year ? ` (${year})` : ""} — ${role}`;
+  });
 
   const biography = data.biography ||
     "No hay una biografía disponible en español.";
@@ -1042,19 +748,15 @@ async function getPersonMeta(type, personId, env) {
     background: image(data.profile_path, "w1280"),
     posterShape: "poster",
     description,
-    releaseInfo: data.birthday
-      ? data.birthday.slice(0, 4)
-      : "",
+    releaseInfo: data.birthday ? data.birthday.slice(0, 4) : "",
     genres: [department].filter(Boolean),
     app_extras: {
-      cast: [
-        {
-          name: data.name,
-          character: personCharacter,
-          photo: image(data.profile_path, "w185"),
-          tmdbId: Number(data.id)
-        }
-      ]
+      cast: [{
+        name: data.name,
+        character: personCharacter,
+        photo: image(data.profile_path, "w185"),
+        tmdbId: Number(data.id)
+      }]
     }
   };
 }
@@ -1062,18 +764,14 @@ async function getPersonMeta(type, personId, env) {
 async function getMeta(type, id, env) {
   if (id.startsWith("person:")) {
     const personId = id.replace("person:", "");
-
     if (!/^\d+$/.test(personId)) return null;
-
     return getPersonMeta(type, personId, env);
   }
 
   const tmdbId = id.replace("tmdb:", "");
-
   if (!/^\d+$/.test(tmdbId)) return null;
 
   const media = type === "movie" ? "movie" : "tv";
-
   const data = await tmdb(
     `/${media}/${tmdbId}?append_to_response=credits,external_ids,videos`,
     env
@@ -1123,7 +821,6 @@ const diagnosticHTML = `<!DOCTYPE html>
   <title>Diagnóstico global · Nuvio</title>
   <style>
     * { box-sizing: border-box; }
-
     body {
       margin: 0;
       padding: 20px 14px;
@@ -1131,31 +828,23 @@ const diagnosticHTML = `<!DOCTYPE html>
       color: #f3f5fa;
       font-family: Arial, sans-serif;
     }
-
     main {
       width: 100%;
       max-width: 900px;
       margin: 18px auto;
     }
-
-    h1 {
-      font-size: 25px;
-      margin: 0 0 8px;
-    }
-
+    h1 { font-size: 25px; margin: 0 0 8px; }
     .subtitle {
       color: #aab4c8;
       line-height: 1.5;
       margin-bottom: 20px;
     }
-
     .summary {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 9px;
       margin: 18px 0;
     }
-
     .metric {
       background: #1b2435;
       border: 1px solid #303d54;
@@ -1163,18 +852,12 @@ const diagnosticHTML = `<!DOCTYPE html>
       padding: 13px 8px;
       text-align: center;
     }
-
     .metric strong {
       display: block;
       font-size: 25px;
       margin-bottom: 5px;
     }
-
-    .metric span {
-      color: #aab4c8;
-      font-size: 12px;
-    }
-
+    .metric span { color: #aab4c8; font-size: 12px; }
     button {
       width: 100%;
       border: 0;
@@ -1187,12 +870,7 @@ const diagnosticHTML = `<!DOCTYPE html>
       cursor: pointer;
       margin: 8px 0 15px;
     }
-
-    button:disabled {
-      opacity: .6;
-      cursor: wait;
-    }
-
+    button:disabled { opacity: .6; cursor: wait; }
     .progress {
       height: 8px;
       background: #293448;
@@ -1200,14 +878,12 @@ const diagnosticHTML = `<!DOCTYPE html>
       overflow: hidden;
       margin-bottom: 14px;
     }
-
     .progressBar {
       height: 100%;
       width: 0%;
       background: #3978e8;
       transition: width .2s;
     }
-
     .groupTitle {
       color: #aab4c8;
       font-size: 12px;
@@ -1216,7 +892,6 @@ const diagnosticHTML = `<!DOCTYPE html>
       text-transform: uppercase;
       margin: 22px 2px 9px;
     }
-
     .item {
       background: #1b2435;
       border: 1px solid #303d54;
@@ -1224,7 +899,6 @@ const diagnosticHTML = `<!DOCTYPE html>
       padding: 13px;
       margin-bottom: 9px;
     }
-
     .itemTop {
       display: flex;
       align-items: center;
@@ -1232,12 +906,7 @@ const diagnosticHTML = `<!DOCTYPE html>
       gap: 8px;
       margin-bottom: 9px;
     }
-
-    .name {
-      font-size: 14px;
-      font-weight: bold;
-    }
-
+    .name { font-size: 14px; font-weight: bold; }
     .pill {
       border-radius: 7px;
       padding: 5px 8px;
@@ -1245,39 +914,17 @@ const diagnosticHTML = `<!DOCTYPE html>
       font-weight: bold;
       white-space: nowrap;
     }
-
-    .ok {
-      background: #164b38;
-      color: #8af0bd;
-    }
-
-    .bad {
-      background: #642c35;
-      color: #ffaaaa;
-    }
-
-    .warn {
-      background: #65431b;
-      color: #ffd18a;
-    }
-
-    .neutral {
-      background: #344052;
-      color: #d6deed;
-    }
-
+    .ok { background: #164b38; color: #8af0bd; }
+    .bad { background: #642c35; color: #ffaaaa; }
+    .warn { background: #65431b; color: #ffd18a; }
+    .neutral { background: #344052; color: #d6deed; }
     .details {
       color: #c1cada;
       font-size: 12px;
       line-height: 1.7;
       overflow-wrap: anywhere;
     }
-
-    .details b {
-      color: #f3f5fa;
-      font-weight: normal;
-    }
-
+    .details b { color: #f3f5fa; font-weight: normal; }
     .message {
       background: #1b2435;
       border: 1px solid #303d54;
@@ -1287,14 +934,12 @@ const diagnosticHTML = `<!DOCTYPE html>
       font-size: 14px;
       margin: 15px 0;
     }
-
     .footer {
       color: #8995aa;
       font-size: 12px;
       line-height: 1.6;
       margin-top: 20px;
     }
-
     @media (max-width: 430px) {
       .metric strong { font-size: 21px; }
       .metric span { font-size: 11px; }
@@ -1413,7 +1058,6 @@ const diagnosticHTML = `<!DOCTYPE html>
         });
 
         const elapsed = Math.round(performance.now() - start);
-
         const cache = response.headers.get("X-Catalog-Cache") || "No disponible";
         const ttl = Number(response.headers.get("X-Catalog-Cache-TTL") || 0);
 
@@ -1562,7 +1206,6 @@ const diagnosticHTML = `<!DOCTYPE html>
 
       const results = [];
       let completed = 0;
-
       const batchSize = 4;
 
       for (let i = 0; i < catalogs.length; i += batchSize) {
@@ -1640,7 +1283,6 @@ const diagnosticHTML = `<!DOCTYPE html>
     }
 
     document.getElementById("total").textContent = catalogs.length;
-
     runDiagnostic();
   </script>
 </body>
@@ -1688,9 +1330,7 @@ export default {
       try {
         parsedSource = new URL(source);
       } catch {
-        return new Response("Imagen incorrecta", {
-          status: 400
-        });
+        return new Response("Imagen incorrecta", { status: 400 });
       }
 
       if (
@@ -1709,7 +1349,7 @@ export default {
       return Response.json({
         estado: "correcto",
         addon: "Nuvio Catálogos Definitivos",
-        version: "2.1.6",
+        version: "2.1.7",
         catalogos: catalogos.length,
         tmdb: Boolean(env.TMDB_API_KEY),
         fuente: "TMDB"
@@ -1724,7 +1364,7 @@ export default {
     if (path === "/manifest.json") {
       return Response.json({
         id: "com.fran.nuvio.catalogos",
-        version: "2.1.6",
+        version: "2.1.7",
         name: "Nuvio Catálogos Definitivos",
         description: "Películas, series, anime, documentales, actores y directores",
         types: ["movie", "series"],
@@ -1733,13 +1373,10 @@ export default {
           type,
           id,
           name,
-
           pageSize: id.startsWith("top-") ? 10 : 20,
-
           extra: id.startsWith("top-")
             ? []
             : [{ name: "skip", isRequired: false }],
-
           ...(
             id === "actores-populares" ||
             id === "directores-populares" ||
@@ -1794,19 +1431,34 @@ export default {
       );
 
       const page = Math.floor(skip / 20) + 1;
-
       const ttl = catalogCacheTTL(id);
 
       const cache = typeof caches !== "undefined"
         ? caches.default
         : null;
 
-      // NUEVA VERSIÓN DE CACHÉ SOLO PARA LOS DOS TOP SEMANALES.
-      // Evita recuperar los rankings antiguos almacenados anteriormente.
-      const cacheVersion =
-        id === "top-series" || id === "top-peliculas"
-          ? "weekly-trending-v1"
-          : "";
+      // VERSIONADO DE CACHÉ:
+      // Los Top 10 mantienen su caché independiente.
+      // Las plataformas reciben una caché nueva con el orden por estreno.
+      const platformIds = [
+        "netflix", "netflix-series",
+        "hbo", "hbo-series",
+        "disney", "disney-series",
+        "prime", "prime-series",
+        "apple", "apple-series",
+        "filmin", "filmin-series",
+        "movistar", "movistar-series",
+        "skyshowtime", "skyshowtime-series",
+        "crunchyroll", "crunchyroll-peliculas"
+      ];
+
+      let cacheVersion = "";
+
+      if (id === "top-series" || id === "top-peliculas") {
+        cacheVersion = "weekly-trending-v1";
+      } else if (platformIds.includes(id)) {
+        cacheVersion = "platform-release-date-v1";
+      }
 
       const cacheUrl = new URL(
         `/__nuvio_cache/${type}/${id}/${page}${cacheVersion ? "/" + cacheVersion : ""}`,
@@ -1832,7 +1484,6 @@ export default {
 
       if (cachedResponse) {
         const hitHeaders = new Headers(cachedResponse.headers);
-
         hitHeaders.set("X-Catalog-Cache", "HIT");
         hitHeaders.set("X-Catalog-Cache-TTL", String(ttl));
 
@@ -1847,13 +1498,10 @@ export default {
 
       if (id === "top-series" || id === "top-peliculas") {
         metas = await weekly(type, env, url.origin);
-
       } else if (id === "actores-populares") {
         metas = await popularPeople("Acting", type, env, page);
-
       } else if (id === "directores-populares") {
         metas = await popularPeople("Directing", type, env, page);
-
       } else {
         metas = await discover(type, id, env, page);
       }
@@ -1880,7 +1528,6 @@ export default {
       }
 
       const missHeaders = new Headers(response.headers);
-
       missHeaders.set("X-Catalog-Cache", "MISS");
       missHeaders.set("X-Catalog-Cache-TTL", String(ttl));
 
