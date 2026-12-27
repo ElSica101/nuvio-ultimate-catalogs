@@ -614,6 +614,8 @@ async function weekly(type, env, origin) {
 }
 
 // PÓSTER CON MEDALLAS PARA EL TOP 3 Y NÚMEROS PARA EL RESTO.
+// Se utilizan exclusivamente caracteres ASCII para evitar
+// problemas con glifos que no estén disponibles en la fuente.
 async function rankedPoster(source, rank) {
   const number = Math.max(1, Math.min(10, Number(rank) || 1));
 
@@ -627,78 +629,136 @@ async function rankedPoster(source, rank) {
       1: {
         color: "#FFD700",
         dark: "#8A5A00",
-        ribbon: "#B8860B"
+        light: "#FFF1A8",
+        ribbon: "#B22222"
       },
       2: {
         color: "#D9E0E8",
         dark: "#596575",
-        ribbon: "#708090"
+        light: "#FFFFFF",
+        ribbon: "#244A7C"
       },
       3: {
         color: "#CD7F32",
         dark: "#713F19",
-        ribbon: "#8B4513"
+        light: "#F0B477",
+        ribbon: "#315C43"
       }
     };
 
     const medal = medals[number];
 
-    // Cintas de la medalla, dibujadas detrás del círculo.
+    // Cintas inferiores: se usa la letra V, compatible con Roboto.
+    // Se dibujan primero para que queden detrás del medallón.
     draw.push(
       {
-        text: "▼",
+        text: "V",
         font: { url: fontUrl },
-        color: medal.ribbon,
-        size: 76,
-        top: 91,
-        left: 30
+        color: medal.dark,
+        size: 78,
+        top: 83,
+        left: 22
       },
       {
-        text: "▼",
+        text: "V",
         font: { url: fontUrl },
         color: medal.ribbon,
-        size: 76,
-        top: 91,
-        left: 83
+        size: 68,
+        top: 83,
+        left: 27
+      },
+      {
+        text: "V",
+        font: { url: fontUrl },
+        color: medal.dark,
+        size: 78,
+        top: 83,
+        left: 79
+      },
+      {
+        text: "V",
+        font: { url: fontUrl },
+        color: medal.ribbon,
+        size: 68,
+        top: 83,
+        left: 84
       }
     );
 
-    // Borde oscuro de la medalla.
+    // Aro exterior: varias capas de la letra O crean un borde grueso.
     const medalOffsets = [
+      [-4, -4], [0, -4], [4, -4],
+      [-4, 0], [4, 0],
+      [-4, 4], [0, 4], [4, 4],
+      [-2, -2], [2, -2], [-2, 2], [2, 2]
+    ];
+
+    for (const [dx, dy] of medalOffsets) {
+      draw.push({
+        text: "O",
+        font: { url: fontUrl },
+        color: medal.dark,
+        size: 150,
+        top: 10 + dy,
+        left: 10 + dx
+      });
+    }
+
+    // Aro metálico principal.
+    draw.push({
+      text: "O",
+      font: { url: fontUrl },
+      color: medal.color,
+      size: 150,
+      top: 10,
+      left: 10
+    });
+
+    // Segundo aro interior para dar más aspecto de medalla.
+    draw.push(
+      {
+        text: "O",
+        font: { url: fontUrl },
+        color: medal.dark,
+        size: 112,
+        top: 29,
+        left: 29
+      },
+      {
+        text: "O",
+        font: { url: fontUrl },
+        color: medal.light,
+        size: 104,
+        top: 33,
+        left: 33
+      }
+    );
+
+    // Número central con contorno oscuro.
+    const numberOffsets = [
       [-3, -3], [0, -3], [3, -3],
       [-3, 0], [3, 0],
       [-3, 3], [0, 3], [3, 3]
     ];
 
-    for (const [dx, dy] of medalOffsets) {
+    for (const [dx, dy] of numberOffsets) {
       draw.push({
-        text: "●",
+        text: String(number),
         font: { url: fontUrl },
         color: medal.dark,
-        size: 142,
-        top: 13 + dy,
-        left: 13 + dx
+        size: 67,
+        top: 48 + dy,
+        left: 57 + dx
       });
     }
 
-    // Círculo metálico principal.
-    draw.push({
-      text: "●",
-      font: { url: fontUrl },
-      color: medal.color,
-      size: 142,
-      top: 13,
-      left: 13
-    });
-
-    // Número central de la medalla.
     draw.push({
       text: String(number),
       font: { url: fontUrl },
-      color: medal.dark,
-      size: 75,
-      top: 44,
-      left: number === 1 ? 57 : 49
+      color: number === 3 ? "#FFFFFF" : "#292018",
+      size: 67,
+      top: 48,
+      left: 57
     });
   } else {
     // Del puesto 4 al 10 se mantiene el diseño numérico original.
