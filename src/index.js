@@ -1,4 +1,3 @@
-
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
@@ -614,43 +613,123 @@ async function weekly(type, env, origin) {
   }));
 }
 
+// PÓSTER CON MEDALLAS PARA EL TOP 3 Y NÚMEROS PARA EL RESTO.
 async function rankedPoster(source, rank) {
   const number = Math.max(1, Math.min(10, Number(rank) || 1));
 
   const fontUrl =
     "https://raw.githubusercontent.com/PolymerElements/font-roboto-local/master/fonts/roboto/Roboto-Bold.ttf";
 
-  const isTopThree = number <= 3;
-  const size = isTopThree ? 165 : 100;
-  const color = isTopThree ? "#FFD700" : "#FFFFFF";
   const draw = [];
 
-  const offsets = [
-    [-4, -4], [0, -4], [4, -4],
-    [-4, 0], [4, 0],
-    [-4, 4], [0, 4], [4, 4],
-    [-2, -2], [2, -2], [-2, 2], [2, 2]
-  ];
+  if (number <= 3) {
+    const medals = {
+      1: {
+        color: "#FFD700",
+        dark: "#8A5A00",
+        ribbon: "#B8860B"
+      },
+      2: {
+        color: "#D9E0E8",
+        dark: "#596575",
+        ribbon: "#708090"
+      },
+      3: {
+        color: "#CD7F32",
+        dark: "#713F19",
+        ribbon: "#8B4513"
+      }
+    };
 
-  for (const [dx, dy] of offsets) {
+    const medal = medals[number];
+
+    // Cintas de la medalla, dibujadas detrás del círculo.
+    draw.push(
+      {
+        text: "▼",
+        font: { url: fontUrl },
+        color: medal.ribbon,
+        size: 76,
+        top: 91,
+        left: 30
+      },
+      {
+        text: "▼",
+        font: { url: fontUrl },
+        color: medal.ribbon,
+        size: 76,
+        top: 91,
+        left: 83
+      }
+    );
+
+    // Borde oscuro de la medalla.
+    const medalOffsets = [
+      [-3, -3], [0, -3], [3, -3],
+      [-3, 0], [3, 0],
+      [-3, 3], [0, 3], [3, 3]
+    ];
+
+    for (const [dx, dy] of medalOffsets) {
+      draw.push({
+        text: "●",
+        font: { url: fontUrl },
+        color: medal.dark,
+        size: 142,
+        top: 13 + dy,
+        left: 13 + dx
+      });
+    }
+
+    // Círculo metálico principal.
+    draw.push({
+      text: "●",
+      font: { url: fontUrl },
+      color: medal.color,
+      size: 142,
+      top: 13,
+      left: 13
+    });
+
+    // Número central de la medalla.
     draw.push({
       text: String(number),
       font: { url: fontUrl },
-      color: "#000000",
+      color: medal.dark,
+      size: 75,
+      top: 44,
+      left: number === 1 ? 57 : 49
+    });
+  } else {
+    // Del puesto 4 al 10 se mantiene el diseño numérico original.
+    const size = 100;
+    const offsets = [
+      [-4, -4], [0, -4], [4, -4],
+      [-4, 0], [4, 0],
+      [-4, 4], [0, 4], [4, 4],
+      [-2, -2], [2, -2], [-2, 2], [2, 2]
+    ];
+
+    for (const [dx, dy] of offsets) {
+      draw.push({
+        text: String(number),
+        font: { url: fontUrl },
+        color: "#000000",
+        size,
+        top: 28 + dy,
+        left: 28 + dx
+      });
+    }
+
+    draw.push({
+      text: String(number),
+      font: { url: fontUrl },
+      color: "#FFFFFF",
       size,
-      top: 28 + dy,
-      left: 28 + dx
+      top: 28,
+      left: 28
     });
   }
-
-  draw.push({
-    text: String(number),
-    font: { url: fontUrl },
-    color,
-    size,
-    top: 28,
-    left: 28
-  });
 
   try {
     const response = await fetch(source, {
