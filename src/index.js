@@ -613,10 +613,158 @@ async function weekly(type, env, origin) {
   }));
 }
 
+// GENERADOR DE MEDALLAS GRÁFICAS SVG.
+// No utiliza letras para simular círculos ni cintas.
+function medalSVG(rank) {
+  const number = Math.max(1, Math.min(3, Number(rank) || 1));
+
+  const styles = {
+    1: {
+      main: "#F5C400",
+      light: "#FFF4A6",
+      dark: "#956000",
+      ribbon: "#B51F32",
+      ribbonDark: "#751324",
+      text: "#4A3000"
+    },
+    2: {
+      main: "#C9D2DE",
+      light: "#FFFFFF",
+      dark: "#667487",
+      ribbon: "#28558B",
+      ribbonDark: "#17375D",
+      text: "#263342"
+    },
+    3: {
+      main: "#CD7F32",
+      light: "#F7C58F",
+      dark: "#754019",
+      ribbon: "#36704D",
+      ribbonDark: "#20462F",
+      text: "#FFFFFF"
+    }
+  };
+
+  const medal = styles[number];
+
+  const svg = `
+  <svg xmlns="http://www.w3.org/2000/svg"
+       width="140"
+       height="160"
+       viewBox="0 0 140 160">
+
+    <defs>
+      <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${medal.light}"/>
+        <stop offset="35%" stop-color="${medal.main}"/>
+        <stop offset="70%" stop-color="${medal.dark}"/>
+        <stop offset="100%" stop-color="${medal.main}"/>
+      </linearGradient>
+
+      <linearGradient id="ribbon" x1="0" y1="0" x2="0.8" y2="1">
+        <stop offset="0%" stop-color="${medal.ribbon}"/>
+        <stop offset="100%" stop-color="${medal.ribbonDark}"/>
+      </linearGradient>
+
+      <radialGradient id="center" cx="35%" cy="25%" r="80%">
+        <stop offset="0%" stop-color="${medal.light}"/>
+        <stop offset="55%" stop-color="${medal.main}"/>
+        <stop offset="100%" stop-color="${medal.dark}"/>
+      </radialGradient>
+
+      <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
+        <feOffset dx="2" dy="3" result="offset"/>
+        <feComponentTransfer>
+          <feFuncA type="linear" slope="0.55"/>
+        </feComponentTransfer>
+        <feMerge>
+          <feMergeNode/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+    </defs>
+
+    <!-- Cintas de la medalla -->
+    <g filter="url(#shadow)">
+      <path d="M37 87 L61 91 L48 151 L27 135 L15 151 Z"
+            fill="url(#ribbon)"
+            stroke="${medal.ribbonDark}"
+            stroke-width="2"/>
+
+      <path d="M79 91 L103 87 L125 151 L113 135 L92 151 Z"
+            fill="url(#ribbon)"
+            stroke="${medal.ribbonDark}"
+            stroke-width="2"/>
+
+      <path d="M37 91 L49 94 L39 130 L30 122 Z"
+            fill="${medal.ribbon}"
+            opacity="0.65"/>
+
+      <path d="M91 94 L103 91 L110 122 L101 130 Z"
+            fill="${medal.ribbon}"
+            opacity="0.65"/>
+    </g>
+
+    <!-- Medallón exterior -->
+    <g filter="url(#shadow)">
+      <circle cx="70" cy="65" r="52"
+              fill="${medal.dark}"
+              stroke="#171717"
+              stroke-width="3"/>
+
+      <circle cx="70" cy="65" r="48"
+              fill="url(#metal)"
+              stroke="${medal.light}"
+              stroke-width="2"/>
+
+      <circle cx="70" cy="65" r="39"
+              fill="url(#center)"
+              stroke="${medal.dark}"
+              stroke-width="3"/>
+
+      <circle cx="70" cy="65" r="33"
+              fill="none"
+              stroke="${medal.light}"
+              stroke-width="2"
+              opacity="0.85"/>
+
+      <!-- Brillo superior -->
+      <path d="M43 43 C52 27 79 21 94 37"
+            fill="none"
+            stroke="#FFFFFF"
+            stroke-width="4"
+            stroke-linecap="round"
+            opacity="0.55"/>
+
+      <!-- Número central -->
+      <text x="70"
+            y="86"
+            text-anchor="middle"
+            font-family="Arial, Helvetica, sans-serif"
+            font-size="58"
+            font-weight="900"
+            fill="${medal.text}"
+            stroke="${medal.dark}"
+            stroke-width="1.5"
+            paint-order="stroke">
+        ${number}
+      </text>
+    </g>
+  </svg>`;
+
+  return new Response(svg, {
+    status: 200,
+    headers: {
+      "Content-Type": "image/svg+xml; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+      "Cache-Control": "public, max-age=86400"
+    }
+  });
+}
+
 // PÓSTER CON MEDALLAS PARA EL TOP 3 Y NÚMEROS PARA EL RESTO.
-// Se utilizan exclusivamente caracteres ASCII para evitar
-// problemas con glifos que no estén disponibles en la fuente.
-async function rankedPoster(source, rank) {
+async function rankedPoster(source, rank, origin) {
   const number = Math.max(1, Math.min(10, Number(rank) || 1));
 
   const fontUrl =
@@ -625,140 +773,14 @@ async function rankedPoster(source, rank) {
   const draw = [];
 
   if (number <= 3) {
-    const medals = {
-      1: {
-        color: "#FFD700",
-        dark: "#8A5A00",
-        light: "#FFF1A8",
-        ribbon: "#B22222"
-      },
-      2: {
-        color: "#D9E0E8",
-        dark: "#596575",
-        light: "#FFFFFF",
-        ribbon: "#244A7C"
-      },
-      3: {
-        color: "#CD7F32",
-        dark: "#713F19",
-        light: "#F0B477",
-        ribbon: "#315C43"
-      }
-    };
-
-    const medal = medals[number];
-
-    // Cintas inferiores: se usa la letra V, compatible con Roboto.
-    // Se dibujan primero para que queden detrás del medallón.
-    draw.push(
-      {
-        text: "V",
-        font: { url: fontUrl },
-        color: medal.dark,
-        size: 78,
-        top: 83,
-        left: 22
-      },
-      {
-        text: "V",
-        font: { url: fontUrl },
-        color: medal.ribbon,
-        size: 68,
-        top: 83,
-        left: 27
-      },
-      {
-        text: "V",
-        font: { url: fontUrl },
-        color: medal.dark,
-        size: 78,
-        top: 83,
-        left: 79
-      },
-      {
-        text: "V",
-        font: { url: fontUrl },
-        color: medal.ribbon,
-        size: 68,
-        top: 83,
-        left: 84
-      }
-    );
-
-    // Aro exterior: varias capas de la letra O crean un borde grueso.
-    const medalOffsets = [
-      [-4, -4], [0, -4], [4, -4],
-      [-4, 0], [4, 0],
-      [-4, 4], [0, 4], [4, 4],
-      [-2, -2], [2, -2], [-2, 2], [2, 2]
-    ];
-
-    for (const [dx, dy] of medalOffsets) {
-      draw.push({
-        text: "O",
-        font: { url: fontUrl },
-        color: medal.dark,
-        size: 150,
-        top: 10 + dy,
-        left: 10 + dx
-      });
-    }
-
-    // Aro metálico principal.
+    // Medalla gráfica independiente para los puestos 1, 2 y 3.
     draw.push({
-      text: "O",
-      font: { url: fontUrl },
-      color: medal.color,
-      size: 150,
-      top: 10,
-      left: 10
-    });
-
-    // Segundo aro interior para dar más aspecto de medalla.
-    draw.push(
-      {
-        text: "O",
-        font: { url: fontUrl },
-        color: medal.dark,
-        size: 112,
-        top: 29,
-        left: 29
-      },
-      {
-        text: "O",
-        font: { url: fontUrl },
-        color: medal.light,
-        size: 104,
-        top: 33,
-        left: 33
-      }
-    );
-
-    // Número central con contorno oscuro.
-    const numberOffsets = [
-      [-3, -3], [0, -3], [3, -3],
-      [-3, 0], [3, 0],
-      [-3, 3], [0, 3], [3, 3]
-    ];
-
-    for (const [dx, dy] of numberOffsets) {
-      draw.push({
-        text: String(number),
-        font: { url: fontUrl },
-        color: medal.dark,
-        size: 67,
-        top: 48 + dy,
-        left: 57 + dx
-      });
-    }
-
-    draw.push({
-      text: String(number),
-      font: { url: fontUrl },
-      color: number === 3 ? "#FFFFFF" : "#292018",
-      size: 67,
-      top: 48,
-      left: 57
+      url: `${origin}/medal.svg?rank=${number}`,
+      width: 120,
+      height: 140,
+      fit: "contain",
+      top: 5,
+      left: 5
     });
   } else {
     // Del puesto 4 al 10 se mantiene el diseño numérico original.
@@ -1472,6 +1494,24 @@ export default {
       });
     }
 
+    // RUTA DE LAS MEDALLAS SVG.
+    if (path === "/medal.svg") {
+      const rank = url.searchParams.get("rank");
+
+      if (!/^[1-3]$/.test(rank || "")) {
+        return new Response("Posición de medalla incorrecta", {
+          status: 400,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "no-store"
+          }
+        });
+      }
+
+      return medalSVG(rank);
+    }
+
     if (path === "/ranked-poster") {
       const source = url.searchParams.get("src");
       const rank = url.searchParams.get("rank");
@@ -1499,7 +1539,7 @@ export default {
         });
       }
 
-      return rankedPoster(source, rank);
+      return rankedPoster(source, rank, url.origin);
     }
 
     if (path === "/health") {
