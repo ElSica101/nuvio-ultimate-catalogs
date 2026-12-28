@@ -617,51 +617,79 @@ async function weekly(type, env, origin) {
 async function rankedPoster(source, rank) {
   const number = Math.max(1, Math.min(10, Number(rank) || 1));
 
+  // IMÁGENES PERSONALIZADAS PARA EL TOP 3.
+  const RANK_IMAGES = {
+    1: "https://files.catbox.moe/v23o17.png",
+    2: "https://files.catbox.moe/lmiix1.png",
+    3: "https://files.catbox.moe/wdrm9c.png"
+  };
+
   const fontUrl =
     "https://raw.githubusercontent.com/PolymerElements/font-roboto-local/master/fonts/roboto/Roboto-Bold.ttf";
 
-  const isTopThree = number <= 3;
-  const size = isTopThree ? 165 : 100;
-  const color = isTopThree ? "#FFD700" : "#FFFFFF";
   const draw = [];
 
-  const offsets = [
-    [-4, -4], [0, -4], [4, -4],
-    [-4, 0], [4, 0],
-    [-4, 4], [0, 4], [4, 4],
-    [-2, -2], [2, -2], [-2, 2], [2, 2]
-  ];
-
-  for (const [dx, dy] of offsets) {
+  // TOP 3: IMÁGENES PNG GRANDES.
+  if (number <= 3) {
     draw.push({
-      text: String(number),
-      font: { url: fontUrl },
-      color: "#000000",
-      size,
-      top: 28 + dy,
-      left: 28 + dx
+      url: RANK_IMAGES[number],
+      width: 190,
+      height: 190,
+      fit: "contain",
+      top: 20,
+      left: 20
     });
   }
 
-  draw.push({
-    text: String(number),
-    font: { url: fontUrl },
-    color,
-    size,
-    top: 28,
-    left: 28
-  });
+  // POSICIONES 4 AL 10: NÚMEROS NORMALES.
+  else {
+    const size = 100;
+
+    const offsets = [
+      [-4, -4], [0, -4], [4, -4],
+      [-4, 0], [4, 0],
+      [-4, 4], [0, 4], [4, 4],
+      [-2, -2], [2, -2], [-2, 2], [2, 2]
+    ];
+
+    for (const [dx, dy] of offsets) {
+      draw.push({
+        text: String(number),
+        font: { url: fontUrl },
+        color: "#000000",
+        size,
+        top: 28 + dy,
+        left: 28 + dx
+      });
+    }
+
+    draw.push({
+      text: String(number),
+      font: { url: fontUrl },
+      color: "#FFFFFF",
+      size,
+      top: 28,
+      left: 28
+    });
+  }
 
   try {
     const response = await fetch(source, {
-      cf: { image: { format: "webp", draw } }
+      cf: {
+        image: {
+          format: "webp",
+          draw
+        }
+      }
     });
 
     if (!response.ok) {
       const errorBody = await response.text();
+
       const detail =
         "Error generando póster: HTTP " +
-        response.status + " - " + errorBody.slice(0, 1000);
+        response.status + " - " +
+        errorBody.slice(0, 1000);
 
       console.error(detail);
 
@@ -676,11 +704,15 @@ async function rankedPoster(source, rank) {
     }
 
     const outputHeaders = new Headers(response.headers);
+
     outputHeaders.set("Content-Type", "image/webp");
     outputHeaders.set("Access-Control-Allow-Origin", "*");
     outputHeaders.set("Cache-Control", "public, max-age=300");
 
-    return new Response(response.body, { headers: outputHeaders });
+    return new Response(response.body, {
+      headers: outputHeaders
+    });
+
   } catch (error) {
     const detail =
       "Excepción procesando el póster: " +
