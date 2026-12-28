@@ -633,8 +633,8 @@ async function rankedPoster(source, rank) {
   if (number <= 3) {
     draw.push({
       url: RANK_IMAGES[number],
-      width: 190,
-      height: 190,
+      width: 240,
+      height: 240,
       fit: "contain",
       top: 20,
       left: 20
