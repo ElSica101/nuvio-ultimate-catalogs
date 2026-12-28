@@ -617,11 +617,11 @@ async function weekly(type, env, origin) {
 async function rankedPoster(source, rank) {
   const number = Math.max(1, Math.min(10, Number(rank) || 1));
 
-  // IMÁGENES PERSONALIZADAS PARA EL TOP 3.
+  // MEDALLAS PNG GUARDADAS EN GITHUB.
   const RANK_IMAGES = {
-    1: "https://files.catbox.moe/v23o17.png",
-    2: "https://files.catbox.moe/lmiix1.png",
-    3: "https://files.catbox.moe/wdrm9c.png"
+    1: "https://raw.githubusercontent.com/ElSica101/nuvio-ultimate-catalogs/main/medallas/gold-medal-clip-art-gold-medal-transparent-png-clip-art-image-c2703cc5a0c5e5da6befddf43d28c1d0.png",
+    2: "https://raw.githubusercontent.com/ElSica101/nuvio-ultimate-catalogs/main/medallas/silver-medal-award-clip-art-silver-medal-transparent-png-clip-art-image-b3a4bf08bcaadc0c6d03fb1639cd3914.png",
+    3: "https://raw.githubusercontent.com/ElSica101/nuvio-ultimate-catalogs/main/medallas/minnesota-timberwolves-target-center-1989-90-nba-season-2017-18-nba-season-milwaukee-bucks-bronze-medal-transparent-png-clip-art-image-7f96bab99e159e5a3da6636b49e7bfcf.png"
   };
 
   const fontUrl =
@@ -629,7 +629,7 @@ async function rankedPoster(source, rank) {
 
   const draw = [];
 
-  // TOP 3: IMÁGENES PNG GRANDES.
+  // PRIMERAS TRES POSICIONES: MEDALLAS.
   if (number <= 3) {
     draw.push({
       url: RANK_IMAGES[number],
@@ -641,7 +641,7 @@ async function rankedPoster(source, rank) {
     });
   }
 
-  // POSICIONES 4 AL 10: NÚMEROS NORMALES.
+  // POSICIONES 4 AL 10: NÚMEROS ORIGINALES.
   else {
     const size = 100;
 
@@ -673,6 +673,7 @@ async function rankedPoster(source, rank) {
     });
   }
 
+  // INTENTAR GENERAR EL PÓSTER CON LA MEDALLA O EL NÚMERO.
   try {
     const response = await fetch(source, {
       cf: {
@@ -683,44 +684,53 @@ async function rankedPoster(source, rank) {
       }
     });
 
-    if (!response.ok) {
-      const errorBody = await response.text();
+    if (response.ok) {
+      const outputHeaders = new Headers(response.headers);
 
-      const detail =
-        "Error generando póster: HTTP " +
-        response.status + " - " +
-        errorBody.slice(0, 1000);
+      outputHeaders.set("Content-Type", "image/webp");
+      outputHeaders.set("Access-Control-Allow-Origin", "*");
+      outputHeaders.set("Cache-Control", "public, max-age=300");
 
-      console.error(detail);
-
-      return new Response(detail, {
-        status: 502,
-        headers: {
-          "Content-Type": "text/plain; charset=utf-8",
-          "Access-Control-Allow-Origin": "*",
-          "Cache-Control": "no-store"
-        }
+      return new Response(response.body, {
+        headers: outputHeaders
       });
     }
 
-    const outputHeaders = new Headers(response.headers);
+    console.error(
+      "No se pudo añadir la medalla o el número. Se utilizará el póster original.",
+      response.status,
+      await response.text()
+    );
 
-    outputHeaders.set("Content-Type", "image/webp");
-    outputHeaders.set("Access-Control-Allow-Origin", "*");
-    outputHeaders.set("Cache-Control", "public, max-age=300");
+  } catch (error) {
+    console.error(
+      "Error al añadir la medalla o el número. Se utilizará el póster original.",
+      error
+    );
+  }
 
-    return new Response(response.body, {
-      headers: outputHeaders
+  // RESPALDO: DEVOLVER EL PÓSTER ORIGINAL.
+  try {
+    const original = await fetch(source);
+
+    if (!original.ok) {
+      throw new Error("Póster original HTTP " + original.status);
+    }
+
+    const fallbackHeaders = new Headers(original.headers);
+
+    fallbackHeaders.set("Access-Control-Allow-Origin", "*");
+    fallbackHeaders.set("Cache-Control", "public, max-age=300");
+
+    return new Response(original.body, {
+      status: original.status,
+      headers: fallbackHeaders
     });
 
   } catch (error) {
-    const detail =
-      "Excepción procesando el póster: " +
-      (error?.message || String(error));
+    console.error("Tampoco se pudo cargar el póster original:", error);
 
-    console.error(detail);
-
-    return new Response(detail, {
+    return new Response("No se pudo cargar el póster", {
       status: 502,
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
