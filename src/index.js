@@ -1,4 +1,3 @@
-
 const BASE = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p/";
 
@@ -387,7 +386,6 @@ async function popularPeople(department, type, env, page) {
     };
   });
 }
-
 // TIEMPO DE CACHÉ POR CATÁLOGO.
 function catalogCacheTTL(id) {
   // Rankings semanales: 12 horas.
@@ -614,43 +612,62 @@ async function weekly(type, env, origin) {
   }));
 }
 
+// MEDALLAS EN LOS TRES PRIMEROS PUESTOS.
 async function rankedPoster(source, rank) {
   const number = Math.max(1, Math.min(10, Number(rank) || 1));
 
   const fontUrl =
     "https://raw.githubusercontent.com/PolymerElements/font-roboto-local/master/fonts/roboto/Roboto-Bold.ttf";
 
-  const isTopThree = number <= 3;
-  const size = isTopThree ? 165 : 100;
-  const color = isTopThree ? "#FFD700" : "#FFFFFF";
+  const medalUrls = {
+    1: "https://files.catbox.moe/v23o17.png",
+    2: "https://files.catbox.moe/lmiix1.png",
+    3: "https://files.catbox.moe/wdrm9c.png"
+  };
+
   const draw = [];
 
-  const offsets = [
-    [-4, -4], [0, -4], [4, -4],
-    [-4, 0], [4, 0],
-    [-4, 4], [0, 4], [4, 4],
-    [-2, -2], [2, -2], [-2, 2], [2, 2]
-  ];
+  if (number <= 3) {
+    // Puestos 1, 2 y 3: imagen PNG de la medalla correspondiente.
+    draw.push({
+      url: medalUrls[number],
+      top: 24,
+      left: 24,
+      width: 125,
+      height: 125,
+      fit: "contain"
+    });
+  } else {
+    // Puestos 4–10: conservar la numeración blanca con contorno negro.
+    const size = 100;
 
-  for (const [dx, dy] of offsets) {
+    const offsets = [
+      [-4, -4], [0, -4], [4, -4],
+      [-4, 0], [4, 0],
+      [-4, 4], [0, 4], [4, 4],
+      [-2, -2], [2, -2], [-2, 2], [2, 2]
+    ];
+
+    for (const [dx, dy] of offsets) {
+      draw.push({
+        text: String(number),
+        font: { url: fontUrl },
+        color: "#000000",
+        size,
+        top: 28 + dy,
+        left: 28 + dx
+      });
+    }
+
     draw.push({
       text: String(number),
       font: { url: fontUrl },
-      color: "#000000",
+      color: "#FFFFFF",
       size,
-      top: 28 + dy,
-      left: 28 + dx
+      top: 28,
+      left: 28
     });
   }
-
-  draw.push({
-    text: String(number),
-    font: { url: fontUrl },
-    color,
-    size,
-    top: 28,
-    left: 28
-  });
 
   try {
     const response = await fetch(source, {
@@ -698,7 +715,6 @@ async function rankedPoster(source, rank) {
     });
   }
 }
-
 // Ficha individual de actor o director.
 async function getPersonMeta(type, personId, env) {
   const data = await tmdb(
